@@ -2953,10 +2953,10 @@ index 92b7eb9af..0dbc81120 100644
              } else {
 diff --git a/submodules/SettingsUI/Sources/VoltgramAppearanceController.swift b/submodules/SettingsUI/Sources/VoltgramAppearanceController.swift
 new file mode 100644
-index 000000000..05e1aae54
+index 000000000..13aaa9fc1
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/VoltgramAppearanceController.swift
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,127 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -2966,8 +2966,6 @@ index 000000000..05e1aae54
 +import ItemListUI
 +import PresentationDataUtils
 +import AccountContext
-+
-+// НЕ КОМПИЛИРОВАЛОСЬ (нет Mac/Xcode). Строки только на русском.
 +
 +private struct VoltgramIconOption {
 +    let title: String
@@ -3088,10 +3086,10 @@ index 000000000..05e1aae54
 +}
 diff --git a/submodules/SettingsUI/Sources/VoltgramSettingsController.swift b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
 new file mode 100644
-index 000000000..11e671ea3
+index 000000000..0471f86e3
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
-@@ -0,0 +1,289 @@
+@@ -0,0 +1,288 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -3102,7 +3100,6 @@ index 000000000..11e671ea3
 +import PresentationDataUtils
 +import AccountContext
 +
-+// НЕ КОМПИЛИРОВАЛОСЬ (нет Mac/Xcode). Строки только на русском.
 +
 +private final class VoltgramArguments {
 +    let toggleArchive: (Bool) -> Void
@@ -3208,7 +3205,7 @@ index 000000000..11e671ea3
 +                arguments.toggleOnce(value)
 +            })
 +        case .info:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("Удалённое собеседником сообщение остаётся в чате со значком «удалено» (личные чаты всегда; группы и каналы — по переключателям). Копии одноразовых медиа лежат только на этом устройстве, вне бэкапов. «Работать в фоне» держит соединение с Telegram, пока приложение свёрнуто: iOS показывает индикатор звука, расход батареи выше, а если смахнуть приложение из списка, оно перестаёт получать сообщения."), sectionId: self.section)
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Удалённое собеседником сообщение остаётся в чате со значком «удалено» (личные чаты всегда; группы и каналы — по переключателям). Одноразовые фото, видео, кружки и голосовые сохраняются в момент, когда ты их открываешь; копии лежат только на этом устройстве, вне бэкапов. «Работать в фоне» держит соединение с Telegram, пока приложение свёрнуто: iOS показывает индикатор звука, расход батареи выше, а если смахнуть приложение из списка, оно перестаёт получать сообщения."), sectionId: self.section)
 +        case .clear:
 +            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Очистить архив", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
 +                arguments.clear()
@@ -3394,18 +3391,10 @@ index a59eefd11..6a05724e5 100644
      declareEncodable(OutgoingChatContextResultMessageAttribute.self, f: { OutgoingChatContextResultMessageAttribute(decoder: $0) })
      declareEncodable(HttpReferenceMediaResource.self, f: { HttpReferenceMediaResource(decoder: $0) })
 diff --git a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
-index ba4569edf..da5afc595 100644
+index ba4569edf..128efebc0 100644
 --- a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
 +++ b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
-@@ -4314,6 +4314,7 @@ func replayFinalState(
-         walletTonConnectEventBatch.append(contentsOf: walletTonConnectEvents(operation: operation))
-         switch operation {
-             case let .AddMessages(messages, location):
-+                voltScheduleOnce(postbox: postbox, mediaBox: mediaBox, accountPeerId: accountPeerId, messages: messages)
-                 if case .UpperHistoryBlock = location {
-                     for message in messages {
-                         if case let .Id(id) = message.id {
-@@ -4597,19 +4598,21 @@ func replayFinalState(
+@@ -4597,19 +4597,21 @@ func replayFinalState(
              case let .DeleteEphemeralMessages(peerId, ids):
                  deleteEphemeralMessages(transaction: transaction, peerId: peerId, ids: ids)
              case let .DeleteMessagesWithGlobalIds(ids):
@@ -3464,16 +3453,15 @@ index 1b8617d22..5521d4eec 100644
          // through loadedPeerWithId, which never emits when the peer row is missing and fails
 diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift b/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift
 new file mode 100644
-index 000000000..5cd60be4e
+index 000000000..8abeab80c
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift
-@@ -0,0 +1,285 @@
+@@ -0,0 +1,259 @@
 +import Foundation
 +import Postbox
 +import SwiftSignalKit
 +
 +/// Voltgram: перехват удалённых сообщений и одноразовых медиа внутри TelegramCore.
-+/// НЕ КОМПИЛИРОВАЛОСЬ (нет Mac/Xcode).
 +
 +private func voltName(_ peer: Peer?) -> String {
 +    guard let peer = peer else { return "" }
@@ -3644,31 +3632,6 @@ index 000000000..5cd60be4e
 +
 +private let voltOnceDisposables = Atomic<[String: Disposable]>(value: [:])
 +
-+/// Вызывать при добавлении входящих сообщений. Выбирает фото/видео/голосовые с таймером или «один раз»
-+/// и скачивает их (continueInBackground) в приватное хранилище.
-+func voltScheduleOnce(postbox: Postbox, mediaBox: MediaBox, accountPeerId: PeerId, messages: [StoreMessage]) {
-+    guard VoltStore.shared.onceEnabled else { return }
-+    var ids: [MessageId] = []
-+    for message in messages {
-+        guard case let .Id(id) = message.id else { continue }
-+        if !message.flags.contains(.Incoming) || id.peerId.namespace == Namespaces.Peer.SecretChat { continue }
-+        if !message.attributes.contains(where: { $0 is AutoremoveTimeoutMessageAttribute }) { continue }
-+        if !message.media.contains(where: { $0 is TelegramMediaImage || $0 is TelegramMediaFile }) { continue }
-+        ids.append(id)
-+    }
-+    if ids.isEmpty { return }
-+
-+    // Транзакция вызывающего ещё открыта; эта выполнится после неё.
-+    let _ = (postbox.transaction { transaction -> [Message] in
-+        return ids.compactMap { transaction.getMessage($0) }
-+    }
-+    |> deliverOn(Queue.concurrentDefaultQueue())).start(next: { stored in
-+        for message in stored {
-+            voltFetchOnce(mediaBox: mediaBox, message: message, accountPeerId: accountPeerId)
-+        }
-+    })
-+}
-+
 +/// Вызывается, когда пользователь открывает одноразовое фото, видео или кружок: сервер к этому моменту
 +/// отдаёт файл, и копия сохраняется до того, как медиа самоуничтожится.
 +public func voltSaveOnceOnOpen(account: Account, message: Message) {
@@ -3755,15 +3718,14 @@ index 000000000..5cd60be4e
 +}
 diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
 new file mode 100644
-index 000000000..a4e1daf01
+index 000000000..4121d68a3
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,182 @@
 +import Foundation
 +
 +/// Voltgram: локальное хранилище архива удалённых сообщений и одноразовых медиа.
 +/// Только Foundation (JSON-файлы), без SQLite: в сборке уже есть SQLCipher, второй sqlite дал бы конфликт символов.
-+/// НЕ КОМПИЛИРОВАЛОСЬ (нет Mac/Xcode).
 +public struct VoltDeletedEntry: Codable, Equatable {
 +    public var accountId: Int64
 +    public var peerId: Int64
@@ -4011,7 +3973,7 @@ index a4873696b..0bc6e9f7e 100644
      for section in SettingsSection.allCases {
          if let sectionItems = items[section], !sectionItems.isEmpty {
 diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
-index 941074ead..6be724a60 100644
+index 941074ead..456501040 100644
 --- a/submodules/TelegramUI/Sources/AppDelegate.swift
 +++ b/submodules/TelegramUI/Sources/AppDelegate.swift
 @@ -991,7 +991,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
@@ -4027,15 +3989,19 @@ index 941074ead..6be724a60 100644
                      PresentationAppIcon(name: "New2", imageName: "New2"),
                      PresentationAppIcon(name: "New1", imageName: "New1"),
                      PresentationAppIcon(name: "BlackIcon", imageName: "BlackIcon"),
-@@ -2158,7 +2162,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
-         let _ = (self.sharedContextPromise.get()
-         |> take(1)
-         |> deliverOnMainQueue).start(next: { sharedApplicationContext in
--            sharedApplicationContext.wakeupManager.allowBackgroundTimeExtension(timeout: 2.0)
-+            sharedApplicationContext.wakeupManager.allowBackgroundTimeExtension(timeout: VoltStore.shared.onceEnabled ? 25.0 : 2.0)
-         })
+diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
+index a40fe91b8..aef81c089 100644
+--- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
++++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
+@@ -128,6 +128,8 @@ extension ChatControllerImpl {
+             return
+         }
          
-         var redactedPayload = userInfo
++        voltSaveOnceOnOpen(account: self.context.account, message: message._asMessage())
++        
+         let isIncoming = message.effectivelyIncoming(self.context.account.peerId)
+         
+         var presentImpl: ((ViewController) -> Void)?
 diff --git a/submodules/TelegramUI/Sources/SharedWakeupManager.swift b/submodules/TelegramUI/Sources/SharedWakeupManager.swift
 index b7c69492d..79b1e5232 100644
 --- a/submodules/TelegramUI/Sources/SharedWakeupManager.swift
