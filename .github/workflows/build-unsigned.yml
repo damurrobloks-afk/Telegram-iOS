@@ -67,14 +67,16 @@ jobs:
 
       - name: Build (fake codesigning, no certificates needed)
         run: |
-          # Профили в fake-codesigning просрочены (30.10.2026), поэтому отключаем профили совсем.
+          # Фейковые профили просрочены (30.10.2026). Подпись внутри Bazel не проверяется,
+          # поэтому просто продлеваем ExpirationDate (та же длина строки, байты файла не сдвигаются).
           python3 - <<'PY'
-          p = "build-system/Make/Make.py"
-          s = open(p, encoding="utf-8").read()
-          a = "    bazel_command_line.invoke_build()\n\n    if arguments.outputBuildArtifactsPath is not None:"
-          assert s.count(a) == 1
-          s = s.replace(a, "    bazel_command_line.set_disable_provisioning_profiles()\n" + a)
-          open(p, "w", encoding="utf-8").write(s)
+          import re, glob
+          for f in glob.glob("build-system/fake-codesigning/profiles/*.mobileprovision"):
+              b = open(f, "rb").read()
+              n = re.sub(rb"(<key>ExpirationDate</key>\s*<date>)\d{4}", rb"\g<1>2099", b)
+              assert len(n) == len(b)
+              open(f, "wb").write(n)
+              print(f, "patched" if n != b else "unchanged")
           PY
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
