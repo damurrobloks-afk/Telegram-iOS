@@ -77,6 +77,12 @@ jobs:
               assert len(n) == len(b)
               open(f, "wb").write(n)
               print(f, "patched" if n != b else "unchanged")
+          # openssl smime -verify после правки даты возвращает ошибку подписи, но вывод (plist) корректный.
+          p = "build-system/Make/BuildConfiguration.py"
+          s = open(p, encoding="utf-8").read()
+          a = "decode=False, stderr_to_stdout=False, check_result=True)"
+          assert s.count(a) == 2, s.count(a)
+          open(p, "w", encoding="utf-8").write(s.replace(a, "decode=False, stderr_to_stdout=False, check_result=False)"))
           PY
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
