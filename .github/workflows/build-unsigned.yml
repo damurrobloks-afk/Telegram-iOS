@@ -67,6 +67,15 @@ jobs:
 
       - name: Build (fake codesigning, no certificates needed)
         run: |
+          # Профили в fake-codesigning просрочены (30.10.2026), поэтому отключаем профили совсем.
+          python3 - <<'PY'
+          p = "build-system/Make/Make.py"
+          s = open(p, encoding="utf-8").read()
+          a = "    bazel_command_line.invoke_build()\n\n    if arguments.outputBuildArtifactsPath is not None:"
+          assert s.count(a) == 1
+          s = s.replace(a, "    bazel_command_line.set_disable_provisioning_profiles()\n" + a)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
