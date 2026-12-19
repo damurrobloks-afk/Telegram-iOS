@@ -1,9 +1,9 @@
 diff --git a/submodules/SettingsUI/Sources/VoltgramSettingsController.swift b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
 new file mode 100644
-index 000000000..940601ef0
+index 000000000..187cb7b06
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,286 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -19,13 +19,19 @@ index 000000000..940601ef0
 +private final class VoltgramArguments {
 +    let toggleArchive: (Bool) -> Void
 +    let toggleOnce: (Bool) -> Void
++    let toggleGroups: (Bool) -> Void
++    let toggleChannels: (Bool) -> Void
++    let toggleKeepAlive: (Bool) -> Void
 +    let toggleGhost: (Bool) -> Void
 +    let openOnce: (Int) -> Void
 +    let clear: () -> Void
 +
-+    init(toggleArchive: @escaping (Bool) -> Void, toggleOnce: @escaping (Bool) -> Void, toggleGhost: @escaping (Bool) -> Void, openOnce: @escaping (Int) -> Void, clear: @escaping () -> Void) {
++    init(toggleArchive: @escaping (Bool) -> Void, toggleOnce: @escaping (Bool) -> Void, toggleGroups: @escaping (Bool) -> Void, toggleChannels: @escaping (Bool) -> Void, toggleKeepAlive: @escaping (Bool) -> Void, toggleGhost: @escaping (Bool) -> Void, openOnce: @escaping (Int) -> Void, clear: @escaping () -> Void) {
 +        self.toggleArchive = toggleArchive
 +        self.toggleOnce = toggleOnce
++        self.toggleGroups = toggleGroups
++        self.toggleChannels = toggleChannels
++        self.toggleKeepAlive = toggleKeepAlive
 +        self.toggleGhost = toggleGhost
 +        self.openOnce = openOnce
 +        self.clear = clear
@@ -36,7 +42,10 @@ index 000000000..940601ef0
 +    case ghost(Bool)
 +    case ghostInfo
 +    case archive(Bool)
++    case groups(Bool)
++    case channels(Bool)
 +    case once(Bool)
++    case keepAlive(Bool)
 +    case info
 +    case clear
 +    case onceHeader
@@ -49,7 +58,7 @@ index 000000000..940601ef0
 +        switch self {
 +        case .ghost, .ghostInfo:
 +            return 0
-+        case .archive, .once, .info, .clear:
++        case .archive, .groups, .channels, .once, .keepAlive, .info, .clear:
 +            return 1
 +        case .onceHeader, .onceItem:
 +            return 2
@@ -63,10 +72,13 @@ index 000000000..940601ef0
 +        case .ghost: return 0
 +        case .ghostInfo: return 1
 +        case .archive: return 2
-+        case .once: return 3
-+        case .info: return 4
-+        case .clear: return 5
-+        case .onceHeader: return 6
++        case .groups: return 3
++        case .channels: return 4
++        case .once: return 5
++        case .keepAlive: return 6
++        case .info: return 7
++        case .clear: return 8
++        case .onceHeader: return 9
 +        case let .onceItem(index, _, _): return 1000 + Int32(index)
 +        case .deletedHeader: return 20000
 +        case let .deletedItem(index, _, _): return 21000 + Int32(index)
@@ -91,12 +103,24 @@ index 000000000..940601ef0
 +            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять удалённые сообщения", value: value, sectionId: self.section, style: .blocks, updated: { value in
 +                arguments.toggleArchive(value)
 +            })
++        case let .groups(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять в группах", value: value, sectionId: self.section, style: .blocks, updated: { value in
++                arguments.toggleGroups(value)
++            })
++        case let .channels(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять в каналах", value: value, sectionId: self.section, style: .blocks, updated: { value in
++                arguments.toggleChannels(value)
++            })
++        case let .keepAlive(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Работать в фоне", value: value, sectionId: self.section, style: .blocks, updated: { value in
++                arguments.toggleKeepAlive(value)
++            })
 +        case let .once(value):
 +            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять одноразовые медиа", value: value, sectionId: self.section, style: .blocks, updated: { value in
 +                arguments.toggleOnce(value)
 +            })
 +        case .info:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("Всё хранится только на этом устройстве, вне бэкапов. Одноразовые фото, видео и голосовые копируются при получении; в фоне — пока iOS держит приложение после пуша (около 25 секунд)."), sectionId: self.section)
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Удалённое собеседником сообщение остаётся в чате со значком «удалено» (личные чаты всегда; группы и каналы — по переключателям). Копии одноразовых медиа лежат только на этом устройстве, вне бэкапов. «Работать в фоне» держит соединение с Telegram, пока приложение свёрнуто: iOS показывает индикатор звука, расход батареи выше, а если смахнуть приложение из списка, оно перестаёт получать сообщения."), sectionId: self.section)
 +        case .clear:
 +            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Очистить архив", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
 +                arguments.clear()
@@ -122,7 +146,10 @@ index 000000000..940601ef0
 +    entries.append(.ghost(ghost))
 +    entries.append(.ghostInfo)
 +    entries.append(.archive(VoltStore.shared.archiveEnabled))
++    entries.append(.groups(VoltStore.shared.saveInGroups))
++    entries.append(.channels(VoltStore.shared.saveInChannels))
 +    entries.append(.once(VoltStore.shared.onceEnabled))
++    entries.append(.keepAlive(VoltStore.shared.keepAliveEnabled))
 +    entries.append(.info)
 +    entries.append(.clear)
 +
@@ -214,6 +241,18 @@ index 000000000..940601ef0
 +            VoltStore.shared.onceEnabled = value
 +            bump()
 +        },
++        toggleGroups: { value in
++            VoltStore.shared.saveInGroups = value
++            bump()
++        },
++        toggleChannels: { value in
++            VoltStore.shared.saveInChannels = value
++            bump()
++        },
++        toggleKeepAlive: { value in
++            VoltStore.shared.keepAliveEnabled = value
++            bump()
++        },
 +        toggleGhost: { value in
 +            voltgramSetGhost(context: context, enabled: value, done: {
 +                bump()
@@ -251,8 +290,20 @@ index 000000000..940601ef0
 +    controllerReference = controller
 +    return controller
 +}
+diff --git a/submodules/TelegramCore/Sources/Account/AccountManager.swift b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+index a59eefd11..6a05724e5 100644
+--- a/submodules/TelegramCore/Sources/Account/AccountManager.swift
++++ b/submodules/TelegramCore/Sources/Account/AccountManager.swift
+@@ -140,6 +140,7 @@ private var declaredEncodables: Void = {
+     declareEncodable(SourceReferenceMessageAttribute.self, f: { SourceReferenceMessageAttribute(decoder: $0) })
+     declareEncodable(SourceAuthorInfoMessageAttribute.self, f: { SourceAuthorInfoMessageAttribute(decoder: $0) })
+     declareEncodable(EditedMessageAttribute.self, f: { EditedMessageAttribute(decoder: $0) })
++    declareEncodable(VoltDeletedMessageAttribute.self, f: { VoltDeletedMessageAttribute(decoder: $0) })
+     declareEncodable(ReplyMarkupMessageAttribute.self, f: { ReplyMarkupMessageAttribute(decoder: $0) })
+     declareEncodable(OutgoingChatContextResultMessageAttribute.self, f: { OutgoingChatContextResultMessageAttribute(decoder: $0) })
+     declareEncodable(HttpReferenceMediaResource.self, f: { HttpReferenceMediaResource(decoder: $0) })
 diff --git a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
-index ba4569edf..db8023413 100644
+index ba4569edf..da5afc595 100644
 --- a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
 +++ b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
 @@ -4314,6 +4314,7 @@ func replayFinalState(
@@ -263,28 +314,38 @@ index ba4569edf..db8023413 100644
                  if case .UpperHistoryBlock = location {
                      for message in messages {
                          if case let .Id(id) = message.id {
-@@ -4597,6 +4598,7 @@ func replayFinalState(
+@@ -4597,19 +4598,21 @@ func replayFinalState(
              case let .DeleteEphemeralMessages(peerId, ids):
                  deleteEphemeralMessages(transaction: transaction, peerId: peerId, ids: ids)
              case let .DeleteMessagesWithGlobalIds(ids):
-+                voltRecordDeleted(transaction: transaction, globalIds: ids, accountPeerId: accountPeerId)
++                let voltRealIds = voltProcessDeleted(transaction: transaction, ids: transaction.messageIdsForGlobalIds(ids), accountPeerId: accountPeerId)
                  var resourceIds: [MediaResourceId] = []
-                 transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
+-                transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
++                transaction.deleteMessages(voltRealIds, forEachMedia: { media in
                      addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
-@@ -4606,6 +4608,7 @@ func replayFinalState(
+                 })
+                 if !resourceIds.isEmpty {
+                     let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
                  }
-                 deletedMessageIds.append(contentsOf: ids.map { .global($0) })
+-                deletedMessageIds.append(contentsOf: ids.map { .global($0) })
++                deletedMessageIds.append(contentsOf: voltRealIds.map { .messageId($0) })
              case let .DeleteMessages(ids):
-+                voltRecordDeleted(transaction: transaction, ids: ids, accountPeerId: accountPeerId)
-                 _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
+-                _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
++                let voltRealIds = voltProcessDeleted(transaction: transaction, ids: ids, accountPeerId: accountPeerId)
++                _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: voltRealIds, manualAddMessageThreadStatsDifference: { id, add, remove in
                      addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
                  })
+-                deletedMessageIds.append(contentsOf: ids.map { .messageId($0) })
++                deletedMessageIds.append(contentsOf: voltRealIds.map { .messageId($0) })
+             case let .UpdateMinAvailableMessage(id):
+                 if let message = transaction.getMessage(id) {
+                     updatePeerChatInclusionWithMinTimestamp(transaction: transaction, id: id.peerId, minTimestamp: message.timestamp, forceRootGroupIfNotExists: false)
 diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift b/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift
 new file mode 100644
-index 000000000..b55ca61d4
+index 000000000..2639b1580
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift
-@@ -0,0 +1,180 @@
+@@ -0,0 +1,274 @@
 +import Foundation
 +import Postbox
 +import SwiftSignalKit
@@ -327,20 +388,117 @@ index 000000000..b55ca61d4
 +    return ""
 +}
 +
-+/// Вызывать ДО удаления: сохраняет входящие сообщения, которые удалил кто-то другой.
-+func voltRecordDeleted(transaction: Transaction, ids: [MessageId], accountPeerId: PeerId) {
-+    guard VoltStore.shared.archiveEnabled else { return }
++/// Метка «сообщение удалено собеседником»: само сообщение остаётся в чате.
++public final class VoltDeletedMessageAttribute: MessageAttribute {
++    public let deletedAt: Int32
++
++    public init(deletedAt: Int32) {
++        self.deletedAt = deletedAt
++    }
++
++    required public init(decoder: PostboxDecoder) {
++        self.deletedAt = decoder.decodeInt32ForKey("d", orElse: 0)
++    }
++
++    public func encode(_ encoder: PostboxEncoder) {
++        encoder.encodeInt32(self.deletedAt, forKey: "d")
++    }
++}
++
++private enum VoltPeerKind {
++    case user
++    case group
++    case channel
++}
++
++private func voltPeerKind(_ peer: Peer?) -> VoltPeerKind? {
++    if peer is TelegramUser {
++        return .user
++    } else if peer is TelegramGroup {
++        return .group
++    } else if let channel = peer as? TelegramChannel {
++        switch channel.info {
++        case .broadcast:
++            return .channel
++        case .group:
++            return .group
++        }
++    }
++    return nil
++}
++
++/// Вызывать ДО удаления. Для входящих сообщений, которые удалил кто-то другой, не удаляет их, а помечает
++/// `VoltDeletedMessageAttribute` (в чате они остаются со значком «удалено») и пишет запись в архив.
++/// Возвращает идентификаторы, которые нужно реально удалить.
++func voltProcessDeleted(transaction: Transaction, ids: [MessageId], accountPeerId: PeerId) -> [MessageId] {
++    guard VoltStore.shared.archiveEnabled else { return ids }
++    var toDelete: [MessageId] = []
 +    for id in ids {
-+        if id.peerId.namespace == Namespaces.Peer.SecretChat || id.peerId == accountPeerId {
++        if id.peerId.namespace == Namespaces.Peer.SecretChat || id.peerId == accountPeerId || id.namespace != Namespaces.Message.Cloud {
++            toDelete.append(id)
 +            continue
 +        }
-+        guard let message = transaction.getMessage(id) else { continue }
-+        if !message.flags.contains(.Incoming) { continue }
-+        // Служебные сообщения и самоуничтожающийся контент не архивируем (одноразовые медиа идут через VoltOnce).
-+        if message.media.contains(where: { $0 is TelegramMediaAction }) { continue }
-+        if message.attributes.contains(where: { $0 is AutoremoveTimeoutMessageAttribute }) { continue }
++        guard let message = transaction.getMessage(id) else {
++            toDelete.append(id)
++            continue
++        }
++        // Уже помечено раньше: повторное удаление ничего не меняет.
++        if message.attributes.contains(where: { $0 is VoltDeletedMessageAttribute }) { continue }
++        if !message.flags.contains(.Incoming) {
++            toDelete.append(id)
++            continue
++        }
++        // Служебные сообщения и самоуничтожающийся контент не сохраняем (одноразовые медиа идут через VoltOnce).
++        if message.media.contains(where: { $0 is TelegramMediaAction }) || message.attributes.contains(where: { $0 is AutoremoveTimeoutMessageAttribute }) {
++            toDelete.append(id)
++            continue
++        }
 +        let media = voltMediaKind(message)
-+        if message.text.isEmpty && media.isEmpty { continue }
++        if message.text.isEmpty && media.isEmpty {
++            toDelete.append(id)
++            continue
++        }
++        guard let kind = voltPeerKind(message.peers[id.peerId]) else {
++            toDelete.append(id)
++            continue
++        }
++        switch kind {
++        case .user:
++            break
++        case .group:
++            if !VoltStore.shared.saveInGroups {
++                toDelete.append(id)
++                continue
++            }
++        case .channel:
++            if !VoltStore.shared.saveInChannels {
++                toDelete.append(id)
++                continue
++            }
++        }
++
++        let now = Int32(clamping: Int64(Date().timeIntervalSince1970))
++        transaction.updateMessage(id, update: { currentMessage in
++            var attributes = currentMessage.attributes
++            attributes.append(VoltDeletedMessageAttribute(deletedAt: now))
++            return .update(StoreMessage(
++                id: currentMessage.id,
++                customStableId: nil,
++                globallyUniqueId: currentMessage.globallyUniqueId,
++                groupingKey: currentMessage.groupingKey,
++                threadId: currentMessage.threadId,
++                timestamp: currentMessage.timestamp,
++                flags: StoreMessageFlags(currentMessage.flags),
++                tags: currentMessage.tags,
++                globalTags: currentMessage.globalTags,
++                localTags: currentMessage.localTags,
++                forwardInfo: currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init),
++                authorId: currentMessage.author?.id,
++                text: currentMessage.text,
++                attributes: attributes,
++                media: currentMessage.media
++            ))
++        })
 +
 +        let chatName = voltName(message.peers[id.peerId])
 +        var senderName = voltName(message.author)
@@ -354,13 +512,10 @@ index 000000000..b55ca61d4
 +            text: message.text,
 +            media: media,
 +            date: message.timestamp,
-+            deletedAt: Int64(Date().timeIntervalSince1970)
++            deletedAt: Int64(now)
 +        ))
 +    }
-+}
-+
-+func voltRecordDeleted(transaction: Transaction, globalIds: [Int32], accountPeerId: PeerId) {
-+    voltRecordDeleted(transaction: transaction, ids: transaction.messageIdsForGlobalIds(globalIds), accountPeerId: accountPeerId)
++    return toDelete
 +}
 +
 +// MARK: - Одноразовые и таймерные медиа
@@ -467,10 +622,10 @@ index 000000000..b55ca61d4
 +}
 diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
 new file mode 100644
-index 000000000..ebfd2a165
+index 000000000..a4e1daf01
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,183 @@
 +import Foundation
 +
 +/// Voltgram: локальное хранилище архива удалённых сообщений и одноразовых медиа.
@@ -523,6 +678,22 @@ index 000000000..ebfd2a165
 +    public var onceEnabled: Bool {
 +        get { UserDefaults.standard.object(forKey: "voltgram.onceEnabled") as? Bool ?? true }
 +        set { UserDefaults.standard.set(newValue, forKey: "voltgram.onceEnabled") }
++    }
++
++    public var saveInGroups: Bool {
++        get { UserDefaults.standard.object(forKey: "voltgram.saveInGroups") as? Bool ?? true }
++        set { UserDefaults.standard.set(newValue, forKey: "voltgram.saveInGroups") }
++    }
++
++    public var saveInChannels: Bool {
++        get { UserDefaults.standard.object(forKey: "voltgram.saveInChannels") as? Bool ?? false }
++        set { UserDefaults.standard.set(newValue, forKey: "voltgram.saveInChannels") }
++    }
++
++    /// Держать соединение с Telegram, когда приложение свёрнуто (тихое аудио).
++    public var keepAliveEnabled: Bool {
++        get { UserDefaults.standard.object(forKey: "voltgram.keepAliveEnabled") as? Bool ?? true }
++        set { UserDefaults.standard.set(newValue, forKey: "voltgram.keepAliveEnabled") }
 +    }
 +
 +    public var ghostEnabled: Bool {
@@ -638,6 +809,20 @@ index 000000000..ebfd2a165
 +        self.save()
 +    }
 +}
+diff --git a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
+index ad79b915c..b436d7969 100644
+--- a/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
++++ b/submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode/Sources/StringForMessageTimestampStatus.swift
+@@ -251,5 +251,9 @@ public func stringForMessageTimestampStatus(
+         }
+     }
+     
++    if message.attributes.contains(where: { $0 is VoltDeletedMessageAttribute }) {
++        dateText = "\u{1F5D1} удалено \u{00B7} \(dateText)"
++    }
++    
+     return dateText
+ }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 index 2a64e794d..562e589fe 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
@@ -690,3 +875,139 @@ index 941074ead..cd49778fc 100644
          })
          
          var redactedPayload = userInfo
+diff --git a/submodules/TelegramUI/Sources/SharedWakeupManager.swift b/submodules/TelegramUI/Sources/SharedWakeupManager.swift
+index b7c69492d..1a4b7e91c 100644
+--- a/submodules/TelegramUI/Sources/SharedWakeupManager.swift
++++ b/submodules/TelegramUI/Sources/SharedWakeupManager.swift
+@@ -51,6 +51,86 @@ private struct AccountTasks {
+ 
+ private let backgroundTaskSubmissionDelay: Double = 10.0
+ 
++/// Voltgram: тихое аудио, которое не даёт iOS усыпить свёрнутое приложение (режим `audio` уже есть в Info.plist).
++/// Пока оно играет, соединение с Telegram живёт, и удаления приходят в реальном времени.
++private final class VoltKeepAlive {
++    private var player: AVAudioPlayer?
++    private var observers: [NSObjectProtocol] = []
++
++    private static func silentWav() -> Data {
++        let sampleRate = 8000
++        let dataSize = sampleRate * 2
++        var data = Data()
++        func appendUInt32(_ value: UInt32) {
++            var little = value.littleEndian
++            data.append(Data(bytes: &little, count: 4))
++        }
++        func appendUInt16(_ value: UInt16) {
++            var little = value.littleEndian
++            data.append(Data(bytes: &little, count: 2))
++        }
++        data.append("RIFF".data(using: .ascii)!)
++        appendUInt32(UInt32(36 + dataSize))
++        data.append("WAVE".data(using: .ascii)!)
++        data.append("fmt ".data(using: .ascii)!)
++        appendUInt32(16)
++        appendUInt16(1)
++        appendUInt16(1)
++        appendUInt32(UInt32(sampleRate))
++        appendUInt32(UInt32(sampleRate * 2))
++        appendUInt16(2)
++        appendUInt16(16)
++        data.append("data".data(using: .ascii)!)
++        appendUInt32(UInt32(dataSize))
++        data.append(Data(count: dataSize))
++        return data
++    }
++
++    func start() {
++        self.begin()
++        let center = NotificationCenter.default
++        self.observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main, using: { [weak self] notification in
++            guard let self = self, let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let type = AVAudioSession.InterruptionType(rawValue: raw) else {
++                return
++            }
++            if type == .ended {
++                self.begin()
++            }
++        }))
++        self.observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main, using: { [weak self] _ in
++            self?.begin()
++        }))
++    }
++
++    private func begin() {
++        let session = AVAudioSession.sharedInstance()
++        let _ = try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
++        let _ = try? session.setActive(true)
++        self.player?.stop()
++        guard let player = try? AVAudioPlayer(data: VoltKeepAlive.silentWav()) else {
++            self.player = nil
++            return
++        }
++        player.numberOfLoops = -1
++        player.volume = 1.0
++        player.prepareToPlay()
++        player.play()
++        self.player = player
++    }
++
++    func stop(deactivateSession: Bool) {
++        for observer in self.observers {
++            NotificationCenter.default.removeObserver(observer)
++        }
++        self.observers = []
++        self.player?.stop()
++        self.player = nil
++        if deactivateSession {
++            let _ = try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
++        }
++    }
++}
++
+ private struct PendingMediaUploadKey: Hashable {
+     let accountId: AccountRecordId
+     let messageId: EngineMessage.Id
+@@ -91,6 +171,7 @@ public final class SharedWakeupManager {
+     private var managedPausedInBackgroundPlayer: Disposable?
+     private var keepIdleDisposable: Disposable?
+     private var silenceAudioRenderer: MediaPlayerAudioRenderer?
++    private var voltKeepAlive: VoltKeepAlive?
+     
+     private var accountsAndTasks: [(Account, Bool, AccountTasks)] = []
+     
+@@ -1097,6 +1178,20 @@ public final class SharedWakeupManager {
+             }
+         }
+         
++        // Voltgram: держим приложение живым в фоне тихим аудио, пока включено «Работать в фоне».
++        // Если играет своё аудио Telegram (музыка, звонок), оно само держит процесс.
++        let voltWantsKeepAlive = VoltStore.shared.keepAliveEnabled && !self.inForeground && !self.hasActiveAudioSession && !self.accountsAndTasks.isEmpty
++        if voltWantsKeepAlive {
++            if self.voltKeepAlive == nil {
++                let keepAlive = VoltKeepAlive()
++                self.voltKeepAlive = keepAlive
++                keepAlive.start()
++            }
++        } else if let keepAlive = self.voltKeepAlive {
++            self.voltKeepAlive = nil
++            keepAlive.stop(deactivateSession: !self.hasActiveAudioSession)
++        }
++        
+         self.updateAccounts(hasTasks: hasTasksForBackgroundExtension, endTaskAfterTransactionsComplete: endTaskAfterTransactionsComplete)
+         
+         /*if !self.inForeground && pendingMessageCount != 0 && !self.hasActiveAudioSession {
+@@ -1135,13 +1230,13 @@ public final class SharedWakeupManager {
+     private func updateAccounts(hasTasks: Bool, endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?) {
+         let hasBackgroundLocationTask = self.accountsAndTasks.contains(where: { $0.2.backgroundLocation })
+         
+-        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil {
++        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.voltKeepAlive != nil {
+             Logger.shared.log("Wakeup", "enableBeginTransactions: true (active)")
+             
+             for (account, primary, tasks) in self.accountsAndTasks {
+                 account.postbox.setCanBeginTransactions(true)
+                 
+-                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) {
++                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || self.voltKeepAlive != nil {
+                     account.shouldBeServiceTaskMaster.set(.single(.always))
+                 } else {
+                     account.shouldBeServiceTaskMaster.set(.single(.never))
