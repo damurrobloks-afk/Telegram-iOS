@@ -2,6 +2,14 @@ name: Build unsigned IPA (Voltgram)
 
 on:
   workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Сборка: release_arm64 (быстрое приложение) или debug_arm64 (запасной вариант, если release не собрался)"
+        type: choice
+        default: release_arm64
+        options:
+          - release_arm64
+          - debug_arm64
 
 jobs:
   build:
@@ -69,9 +77,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/bazel-disk-cache
-          key: bazel-${{ runner.os }}-${{ github.run_id }}
+          key: bazel-${{ runner.os }}-${{ inputs.configuration }}-${{ github.run_id }}
           restore-keys: |
-            bazel-${{ runner.os }}-
+            bazel-${{ runner.os }}-${{ inputs.configuration }}-
 
       - name: Build (fake codesigning, no certificates needed)
         run: |
@@ -105,6 +113,21 @@ jobs:
                "            return url\n"
                "        }()\n")
           open(p, "w", encoding="utf-8").write(s.replace(a, b))
+
+          # Release-сборка на бесплатном раннере (3 ядра, 7 ГБ): без whole-module (иначе не хватает памяти),
+          # без dSYM и без fat-LTO у Rust. Оптимизации (-c opt, -Osize) остаются.
+          p = "build-system/Make/Make.py"
+          s = open(p, encoding="utf-8").read()
+          a = "            '--features=swift.opt_uses_wmo',\n"
+          assert s.count(a) == 1, s.count(a)
+          s = s.replace(a, "            '--features=-swift.opt_uses_wmo',\n")
+          a = "                # Generate DSYM files when building.\n                '--apple_generate_dsym',\n\n                # Require DSYM files as build output.\n                '--output_groups=+dsyms',\n"
+          assert s.count(a) == 1, s.count(a)
+          s = s.replace(a, "")
+          a = "'--@rules_rust//rust/settings:lto=fat',"
+          assert s.count(a) == 1, s.count(a)
+          s = s.replace(a, "'--@rules_rust//rust/settings:lto=off',")
+          open(p, "w", encoding="utf-8").write(s)
 
           # Без iCloud-прав (бесплатная подпись) любое обращение к CloudKit обрывает процесс (SIGTRAP).
           # Запасной поиск дата-центра через CloudKit отключаем: сигнал ничего не отдаёт и не завершается.
@@ -176,7 +199,7 @@ jobs:
             build \
             --configurationPath=build-system/appstore-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
-            --configuration=debug_arm64 \
+            --configuration=${{ inputs.configuration }} \
             --buildNumber=1
 
       # Сохраняем кэш даже если сборка упала: следующий запуск продолжит с готового.
@@ -185,7 +208,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/bazel-disk-cache
-          key: bazel-${{ runner.os }}-${{ github.run_id }}
+          key: bazel-${{ runner.os }}-${{ inputs.configuration }}-${{ github.run_id }}
 
       - name: Collect IPA
         run: |
