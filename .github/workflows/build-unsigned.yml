@@ -107,13 +107,14 @@ jobs:
           open(p, "w", encoding="utf-8").write(s.replace(a, b))
 
           # Без iCloud-прав (бесплатная подпись) любое обращение к CloudKit обрывает процесс (SIGTRAP).
-          # Запасной поиск дата-центра через CloudKit отключаем: функция сразу возвращает ошибку.
+          # Запасной поиск дата-центра через CloudKit отключаем: сигнал ничего не отдаёт и не завершается.
+          # (Мгновенная ошибка нельзя: restart в вызывающем коде зацикливается и переполняет стек.)
           p = "submodules/CloudData/Sources/CloudData.swift"
           s = open(p, encoding="utf-8").read()
           a = "private func fetchRawData(prefix: String) -> Signal<Data, FetchError> {\n    return Signal { subscriber in\n        let container = CKContainer.default()\n"
           assert s.count(a) == 1, s.count(a)
           b = ("private func fetchRawData(prefix: String) -> Signal<Data, FetchError> {\n"
-               "    return fail(Data.self, FetchError.generic)\n"
+               "    return Signal { _ in return EmptyDisposable }\n"
                "}\n\n"
                "@available(iOS 10.0, *)\n"
                "private func voltOriginalFetchRawData(prefix: String) -> Signal<Data, FetchError> {\n"
