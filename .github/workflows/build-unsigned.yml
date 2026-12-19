@@ -65,6 +65,14 @@ jobs:
           json.dump(c, open(p, "w"), indent=2)
           PY
 
+      - name: Restore Bazel cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/bazel-disk-cache
+          key: bazel-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            bazel-${{ runner.os }}-
+
       - name: Build (fake codesigning, no certificates needed)
         run: |
           # Фейковые профили просрочены (30.10.2026). Подпись внутри Bazel не проверяется,
@@ -98,6 +106,20 @@ jobs:
                "        }()\n")
           open(p, "w", encoding="utf-8").write(s.replace(a, b))
 
+          # Без iCloud-прав (бесплатная подпись) любое обращение к CloudKit обрывает процесс (SIGTRAP).
+          # Запасной поиск дата-центра через CloudKit отключаем: функция сразу возвращает ошибку.
+          p = "submodules/CloudData/Sources/CloudData.swift"
+          s = open(p, encoding="utf-8").read()
+          a = "private func fetchRawData(prefix: String) -> Signal<Data, FetchError> {\n    return Signal { subscriber in\n        let container = CKContainer.default()\n"
+          assert s.count(a) == 1, s.count(a)
+          b = ("private func fetchRawData(prefix: String) -> Signal<Data, FetchError> {\n"
+               "    return fail(Data.self, FetchError.generic)\n"
+               "}\n\n"
+               "@available(iOS 10.0, *)\n"
+               "private func voltOriginalFetchRawData(prefix: String) -> Signal<Data, FetchError> {\n"
+               "    return Signal { subscriber in\n        let container = CKContainer.default()\n")
+          open(p, "w", encoding="utf-8").write(s.replace(a, b))
+
           # Имя приложения на домашнем экране: Voltgram.
           p = "Telegram/BUILD"
           s = open(p, encoding="utf-8").read()
@@ -112,11 +134,20 @@ jobs:
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
+            --cacheDir="$HOME/bazel-disk-cache" \
             build \
             --configurationPath=build-system/appstore-configuration.json \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=debug_arm64 \
             --buildNumber=1
+
+      # Сохраняем кэш даже если сборка упала: следующий запуск продолжит с готового.
+      - name: Save Bazel cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/bazel-disk-cache
+          key: bazel-${{ runner.os }}-${{ github.run_id }}
 
       - name: Collect IPA
         run: |
