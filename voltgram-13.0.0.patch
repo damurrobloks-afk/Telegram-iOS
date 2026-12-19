@@ -1,0 +1,692 @@
+diff --git a/submodules/SettingsUI/Sources/VoltgramSettingsController.swift b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
+new file mode 100644
+index 000000000..940601ef0
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
+@@ -0,0 +1,247 @@
++import Foundation
++import UIKit
++import Display
++import SwiftSignalKit
++import TelegramCore
++import TelegramPresentationData
++import ItemListUI
++import PresentationDataUtils
++import AccountContext
++
++// НЕ КОМПИЛИРОВАЛОСЬ (нет Mac/Xcode). Строки только на русском.
++
++private final class VoltgramArguments {
++    let toggleArchive: (Bool) -> Void
++    let toggleOnce: (Bool) -> Void
++    let toggleGhost: (Bool) -> Void
++    let openOnce: (Int) -> Void
++    let clear: () -> Void
++
++    init(toggleArchive: @escaping (Bool) -> Void, toggleOnce: @escaping (Bool) -> Void, toggleGhost: @escaping (Bool) -> Void, openOnce: @escaping (Int) -> Void, clear: @escaping () -> Void) {
++        self.toggleArchive = toggleArchive
++        self.toggleOnce = toggleOnce
++        self.toggleGhost = toggleGhost
++        self.openOnce = openOnce
++        self.clear = clear
++    }
++}
++
++private enum VoltgramEntry: ItemListNodeEntry {
++    case ghost(Bool)
++    case ghostInfo
++    case archive(Bool)
++    case once(Bool)
++    case info
++    case clear
++    case onceHeader
++    case onceItem(Int, String, String)
++    case deletedHeader
++    case deletedItem(Int, String, String)
++    case empty
++
++    var section: ItemListSectionId {
++        switch self {
++        case .ghost, .ghostInfo:
++            return 0
++        case .archive, .once, .info, .clear:
++            return 1
++        case .onceHeader, .onceItem:
++            return 2
++        case .deletedHeader, .deletedItem, .empty:
++            return 3
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .ghost: return 0
++        case .ghostInfo: return 1
++        case .archive: return 2
++        case .once: return 3
++        case .info: return 4
++        case .clear: return 5
++        case .onceHeader: return 6
++        case let .onceItem(index, _, _): return 1000 + Int32(index)
++        case .deletedHeader: return 20000
++        case let .deletedItem(index, _, _): return 21000 + Int32(index)
++        case .empty: return 99999
++        }
++    }
++
++    static func <(lhs: VoltgramEntry, rhs: VoltgramEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! VoltgramArguments
++        switch self {
++        case let .ghost(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Режим призрака", value: value, sectionId: self.section, style: .blocks, updated: { value in
++                arguments.toggleGhost(value)
++            })
++        case .ghostInfo:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Скрывает время захода и «в сети» от всех и время прочтения через официальные настройки приватности. «Печатает…» и просмотр историй остаются видны. При выключении прежний режим «в сети» восстанавливается (исключения по людям не сохраняются)."), sectionId: self.section)
++        case let .archive(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять удалённые сообщения", value: value, sectionId: self.section, style: .blocks, updated: { value in
++                arguments.toggleArchive(value)
++            })
++        case let .once(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять одноразовые медиа", value: value, sectionId: self.section, style: .blocks, updated: { value in
++                arguments.toggleOnce(value)
++            })
++        case .info:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Всё хранится только на этом устройстве, вне бэкапов. Одноразовые фото, видео и голосовые копируются при получении; в фоне — пока iOS держит приложение после пуша (около 25 секунд)."), sectionId: self.section)
++        case .clear:
++            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Очистить архив", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
++                arguments.clear()
++            })
++        case .onceHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "ОДНОРАЗОВЫЕ МЕДИА", sectionId: self.section)
++        case let .onceItem(index, title, label):
++            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: title, label: label, sectionId: self.section, style: .blocks, action: {
++                arguments.openOnce(index)
++            })
++        case .deletedHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "УДАЛЁННЫЕ СООБЩЕНИЯ", sectionId: self.section)
++        case let .deletedItem(_, title, text):
++            return ItemListTextItem(presentationData: presentationData, text: .plain("\(title)\n\(text)"), sectionId: self.section)
++        case .empty:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Пока здесь пусто."), sectionId: self.section)
++        }
++    }
++}
++
++private func voltgramEntries(accountId: Int64, ghost: Bool) -> [VoltgramEntry] {
++    var entries: [VoltgramEntry] = []
++    entries.append(.ghost(ghost))
++    entries.append(.ghostInfo)
++    entries.append(.archive(VoltStore.shared.archiveEnabled))
++    entries.append(.once(VoltStore.shared.onceEnabled))
++    entries.append(.info)
++    entries.append(.clear)
++
++    let once = VoltStore.shared.once(accountId: accountId, limit: 200)
++    let deleted = VoltStore.shared.deleted(accountId: accountId, limit: 200)
++    if !once.isEmpty {
++        entries.append(.onceHeader)
++        for (index, item) in once.enumerated() {
++            let who = item.senderName.isEmpty ? item.chatName : "\(item.chatName) · \(item.senderName)"
++            let ttl = item.ttl == 0x7fffffff ? "один раз" : "\(item.ttl) с"
++            entries.append(.onceItem(index, "\(item.kind) (\(ttl))", who))
++        }
++    }
++    if !deleted.isEmpty {
++        entries.append(.deletedHeader)
++        for (index, item) in deleted.enumerated() {
++            let who = item.senderName.isEmpty ? item.chatName : "\(item.chatName) · \(item.senderName)"
++            let body = [item.media.isEmpty ? "" : "[\(item.media)]", item.text].filter { !$0.isEmpty }.joined(separator: " ")
++            entries.append(.deletedItem(index, who, body))
++        }
++    }
++    if once.isEmpty && deleted.isEmpty {
++        entries.append(.empty)
++    }
++    return entries
++}
++
++private func voltgramPresence(_ settings: SelectivePrivacySettings) -> Int {
++    switch settings {
++    case .enableEveryone:
++        return 0
++    case .enableContacts:
++        return 1
++    case .disableEveryone:
++        return 2
++    }
++}
++
++private func voltgramSetGhost(context: AccountContext, enabled: Bool, done: @escaping () -> Void) {
++    let defaults = UserDefaults.standard
++    let key = "voltgram.ghost.\(context.account.peerId.toInt64())"
++    let _ = (context.engine.privacy.requestAccountPrivacySettings()
++    |> take(1)
++    |> deliverOnMainQueue).start(next: { settings in
++        var global = settings.globalSettings
++        if enabled {
++            // Прежние значения сохраняем до первого изменения.
++            defaults.set(voltgramPresence(settings.presence), forKey: key + ".presence")
++            defaults.set(global.hideReadTime, forKey: key + ".hideRead")
++            global.hideReadTime = true
++            let _ = context.engine.privacy.updateSelectiveAccountPrivacySettings(type: .presence, settings: .disableEveryone(enableFor: [:], enableForCloseFriends: false, enableForPremium: false, enableForBots: false)).start()
++            let _ = context.engine.privacy.updateGlobalPrivacySettings(settings: global).start()
++            VoltStore.shared.ghostEnabled = true
++        } else {
++            let previous: SelectivePrivacySettings
++            switch defaults.integer(forKey: key + ".presence") {
++            case 1:
++                previous = .enableContacts(enableFor: [:], disableFor: [:], enableForPremium: false, enableForBots: false)
++            case 2:
++                previous = .disableEveryone(enableFor: [:], enableForCloseFriends: false, enableForPremium: false, enableForBots: false)
++            default:
++                previous = .enableEveryone(disableFor: [:])
++            }
++            global.hideReadTime = defaults.bool(forKey: key + ".hideRead")
++            let _ = context.engine.privacy.updateSelectiveAccountPrivacySettings(type: .presence, settings: previous).start()
++            let _ = context.engine.privacy.updateGlobalPrivacySettings(settings: global).start()
++            VoltStore.shared.ghostEnabled = false
++        }
++        done()
++    })
++}
++
++public func voltgramSettingsController(context: AccountContext) -> ViewController {
++    let accountId = context.account.peerId.toInt64()
++    let refresh = ValuePromise<Int>(0, ignoreRepeated: false)
++    var counter = 0
++    let bump: () -> Void = {
++        counter += 1
++        refresh.set(counter)
++    }
++    var controllerReference: ViewController?
++
++    let arguments = VoltgramArguments(
++        toggleArchive: { value in
++            VoltStore.shared.archiveEnabled = value
++            bump()
++        },
++        toggleOnce: { value in
++            VoltStore.shared.onceEnabled = value
++            bump()
++        },
++        toggleGhost: { value in
++            voltgramSetGhost(context: context, enabled: value, done: {
++                bump()
++            })
++        },
++        openOnce: { index in
++            let items = VoltStore.shared.once(accountId: accountId, limit: 200)
++            guard index < items.count else {
++                return
++            }
++            let url = VoltStore.shared.onceFileURL(items[index])
++            guard FileManager.default.fileExists(atPath: url.path) else {
++                return
++            }
++            let share = UIActivityViewController(activityItems: [url], applicationActivities: nil)
++            controllerReference?.view.window?.rootViewController?.present(share, animated: true, completion: nil)
++        },
++        clear: {
++            VoltStore.shared.clear(accountId: accountId)
++            bump()
++        }
++    )
++
++    let signal = combineLatest(queue: .mainQueue(),
++        context.sharedContext.presentationData,
++        refresh.get()
++    )
++    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Voltgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: voltgramEntries(accountId: accountId, ghost: VoltStore.shared.ghostEnabled), style: .blocks, animateChanges: true)
++        return (controllerState, (listState, arguments))
++    }
++
++    let controller = ItemListController(context: context, state: signal)
++    controllerReference = controller
++    return controller
++}
+diff --git a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
+index ba4569edf..db8023413 100644
+--- a/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
++++ b/submodules/TelegramCore/Sources/State/AccountStateManagementUtils.swift
+@@ -4314,6 +4314,7 @@ func replayFinalState(
+         walletTonConnectEventBatch.append(contentsOf: walletTonConnectEvents(operation: operation))
+         switch operation {
+             case let .AddMessages(messages, location):
++                voltScheduleOnce(postbox: postbox, mediaBox: mediaBox, accountPeerId: accountPeerId, messages: messages)
+                 if case .UpperHistoryBlock = location {
+                     for message in messages {
+                         if case let .Id(id) = message.id {
+@@ -4597,6 +4598,7 @@ func replayFinalState(
+             case let .DeleteEphemeralMessages(peerId, ids):
+                 deleteEphemeralMessages(transaction: transaction, peerId: peerId, ids: ids)
+             case let .DeleteMessagesWithGlobalIds(ids):
++                voltRecordDeleted(transaction: transaction, globalIds: ids, accountPeerId: accountPeerId)
+                 var resourceIds: [MediaResourceId] = []
+                 transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
+                     addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
+@@ -4606,6 +4608,7 @@ func replayFinalState(
+                 }
+                 deletedMessageIds.append(contentsOf: ids.map { .global($0) })
+             case let .DeleteMessages(ids):
++                voltRecordDeleted(transaction: transaction, ids: ids, accountPeerId: accountPeerId)
+                 _internal_deleteMessages(transaction: transaction, mediaBox: mediaBox, ids: ids, manualAddMessageThreadStatsDifference: { id, add, remove in
+                     addMessageThreadStatsDifference(threadKey: id, remove: remove, addedMessagePeer: nil, addedMessageId: nil, isOutgoing: false)
+                 })
+diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift b/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift
+new file mode 100644
+index 000000000..b55ca61d4
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift
+@@ -0,0 +1,180 @@
++import Foundation
++import Postbox
++import SwiftSignalKit
++
++/// Voltgram: перехват удалённых сообщений и одноразовых медиа внутри TelegramCore.
++/// НЕ КОМПИЛИРОВАЛОСЬ (нет Mac/Xcode).
++
++private func voltName(_ peer: Peer?) -> String {
++    guard let peer = peer else { return "" }
++    if let user = peer as? TelegramUser {
++        return [user.firstName, user.lastName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
++    } else if let group = peer as? TelegramGroup {
++        return group.title
++    } else if let channel = peer as? TelegramChannel {
++        return channel.title
++    }
++    return ""
++}
++
++private func voltMediaKind(_ message: Message) -> String {
++    for media in message.media {
++        if media is TelegramMediaImage {
++            return "Фото"
++        } else if let file = media as? TelegramMediaFile {
++            if file.isVoice { return "Голосовое сообщение" }
++            if file.isInstantVideo { return "Видеосообщение" }
++            if file.isSticker { return "Стикер" }
++            if file.isAnimated { return "GIF" }
++            if file.isVideo { return "Видео" }
++            if file.isMusic { return "Музыка" }
++            return "Файл"
++        } else if media is TelegramMediaContact {
++            return "Контакт"
++        } else if media is TelegramMediaMap {
++            return "Геопозиция"
++        } else if media is TelegramMediaPoll {
++            return "Опрос"
++        }
++    }
++    return ""
++}
++
++/// Вызывать ДО удаления: сохраняет входящие сообщения, которые удалил кто-то другой.
++func voltRecordDeleted(transaction: Transaction, ids: [MessageId], accountPeerId: PeerId) {
++    guard VoltStore.shared.archiveEnabled else { return }
++    for id in ids {
++        if id.peerId.namespace == Namespaces.Peer.SecretChat || id.peerId == accountPeerId {
++            continue
++        }
++        guard let message = transaction.getMessage(id) else { continue }
++        if !message.flags.contains(.Incoming) { continue }
++        // Служебные сообщения и самоуничтожающийся контент не архивируем (одноразовые медиа идут через VoltOnce).
++        if message.media.contains(where: { $0 is TelegramMediaAction }) { continue }
++        if message.attributes.contains(where: { $0 is AutoremoveTimeoutMessageAttribute }) { continue }
++        let media = voltMediaKind(message)
++        if message.text.isEmpty && media.isEmpty { continue }
++
++        let chatName = voltName(message.peers[id.peerId])
++        var senderName = voltName(message.author)
++        if message.author?.id == id.peerId { senderName = "" }
++        VoltStore.shared.addDeleted(VoltDeletedEntry(
++            accountId: accountPeerId.toInt64(),
++            peerId: id.peerId.toInt64(),
++            messageId: id.id,
++            chatName: chatName.isEmpty ? "ID \(id.peerId.toInt64())" : chatName,
++            senderName: senderName,
++            text: message.text,
++            media: media,
++            date: message.timestamp,
++            deletedAt: Int64(Date().timeIntervalSince1970)
++        ))
++    }
++}
++
++func voltRecordDeleted(transaction: Transaction, globalIds: [Int32], accountPeerId: PeerId) {
++    voltRecordDeleted(transaction: transaction, ids: transaction.messageIdsForGlobalIds(globalIds), accountPeerId: accountPeerId)
++}
++
++// MARK: - Одноразовые и таймерные медиа
++
++private let voltOnceDisposables = Atomic<[String: Disposable]>(value: [:])
++
++/// Вызывать при добавлении входящих сообщений. Выбирает фото/видео/голосовые с таймером или «один раз»
++/// и скачивает их (continueInBackground) в приватное хранилище.
++func voltScheduleOnce(postbox: Postbox, mediaBox: MediaBox, accountPeerId: PeerId, messages: [StoreMessage]) {
++    guard VoltStore.shared.onceEnabled else { return }
++    var ids: [MessageId] = []
++    for message in messages {
++        guard case let .Id(id) = message.id else { continue }
++        if !message.flags.contains(.Incoming) || id.peerId.namespace == Namespaces.Peer.SecretChat { continue }
++        if !message.attributes.contains(where: { $0 is AutoremoveTimeoutMessageAttribute }) { continue }
++        if !message.media.contains(where: { $0 is TelegramMediaImage || $0 is TelegramMediaFile }) { continue }
++        ids.append(id)
++    }
++    if ids.isEmpty { return }
++
++    // Транзакция вызывающего ещё открыта; эта выполнится после неё.
++    let _ = (postbox.transaction { transaction -> [Message] in
++        return ids.compactMap { transaction.getMessage($0) }
++    }
++    |> deliverOn(Queue.concurrentDefaultQueue())).start(next: { stored in
++        for message in stored {
++            voltFetchOnce(mediaBox: mediaBox, message: message, accountPeerId: accountPeerId)
++        }
++    })
++}
++
++private func voltFetchOnce(mediaBox: MediaBox, message: Message, accountPeerId: PeerId) {
++    let accountId = accountPeerId.toInt64()
++    let peerId = message.id.peerId.toInt64()
++    if VoltStore.shared.hasOnce(accountId: accountId, peerId: peerId, messageId: message.id.id) { return }
++    let ttl = (message.attributes.first(where: { $0 is AutoremoveTimeoutMessageAttribute }) as? AutoremoveTimeoutMessageAttribute)?.timeout ?? 0
++
++    for media in message.media {
++        var resource: MediaResource?
++        var kind = ""
++        var ext = ""
++        if let image = media as? TelegramMediaImage, let representation = largestImageRepresentation(image.representations) {
++            resource = representation.resource
++            kind = "Фото"
++            ext = "jpg"
++        } else if let file = media as? TelegramMediaFile {
++            resource = file.resource
++            kind = file.isVoice ? "Голосовое сообщение" : (file.isInstantVideo ? "Видеосообщение" : (file.isVideo ? "Видео" : "Файл"))
++            ext = (file.fileName as NSString?)?.pathExtension ?? ""
++            if ext.isEmpty {
++                ext = file.isVoice ? "ogg" : "mp4"
++            }
++        }
++        guard let resource = resource else { continue }
++
++        let key = "\(accountId)_\(peerId)_\(message.id.id)"
++        let reference = MediaResourceReference.media(media: .message(message: MessageReference(message), media: media), resource: resource)
++        let fetch = fetchedMediaResource(mediaBox: mediaBox, userLocation: .peer(message.id.peerId), userContentType: .other, reference: reference, continueInBackground: true)
++        let complete = mediaBox.resourceData(resource, option: .complete(waitUntilFetchStatus: false))
++        |> filter { $0.complete }
++        |> take(1)
++
++        let chatName = voltName(message.peers[message.id.peerId])
++        var senderName = voltName(message.author)
++        if message.author?.id == message.id.peerId { senderName = "" }
++        let caption = message.text
++        let date = message.timestamp
++        let messageId = message.id.id
++        let finalKind = kind
++        let finalExt = ext
++
++        let disposable = DisposableSet()
++        disposable.add(fetch.start())
++        disposable.add(complete.start(next: { data in
++            let name = "\(key).\(finalExt)"
++            let target = VoltStore.shared.onceDirectory.appendingPathComponent(name)
++            try? FileManager.default.removeItem(at: target)
++            do {
++                try FileManager.default.copyItem(atPath: data.path, toPath: target.path)
++                try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: target.path)
++                VoltStore.shared.addOnce(VoltOnceEntry(
++                    accountId: accountId, peerId: peerId, messageId: messageId,
++                    chatName: chatName.isEmpty ? "ID \(peerId)" : chatName,
++                    senderName: senderName, caption: caption, kind: finalKind, file: name,
++                    ttl: ttl, date: date, savedAt: Int64(Date().timeIntervalSince1970)
++                ))
++            } catch {
++            }
++            var finished: Disposable?
++            let _ = voltOnceDisposables.modify { dict in
++                var dict = dict
++                finished = dict[key]
++                dict[key] = nil
++                return dict
++            }
++            finished?.dispose()
++        }))
++        let _ = voltOnceDisposables.modify { dict in
++            var dict = dict
++            dict[key] = disposable
++            return dict
++        }
++    }
++}
+diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
+new file mode 100644
+index 000000000..ebfd2a165
+--- /dev/null
++++ b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
+@@ -0,0 +1,167 @@
++import Foundation
++
++/// Voltgram: локальное хранилище архива удалённых сообщений и одноразовых медиа.
++/// Только Foundation (JSON-файлы), без SQLite: в сборке уже есть SQLCipher, второй sqlite дал бы конфликт символов.
++/// НЕ КОМПИЛИРОВАЛОСЬ (нет Mac/Xcode).
++public struct VoltDeletedEntry: Codable, Equatable {
++    public var accountId: Int64
++    public var peerId: Int64
++    public var messageId: Int32
++    public var chatName: String
++    public var senderName: String
++    public var text: String
++    public var media: String
++    public var date: Int32
++    public var deletedAt: Int64
++}
++
++public struct VoltOnceEntry: Codable, Equatable {
++    public var accountId: Int64
++    public var peerId: Int64
++    public var messageId: Int32
++    public var chatName: String
++    public var senderName: String
++    public var caption: String
++    public var kind: String
++    public var file: String
++    public var ttl: Int32
++    public var date: Int32
++    public var savedAt: Int64
++}
++
++private struct VoltStoreData: Codable {
++    var deleted: [VoltDeletedEntry] = []
++    var once: [VoltOnceEntry] = []
++}
++
++public final class VoltStore {
++    public static let shared = VoltStore()
++
++    private static let maxDeletedPerAccount = 5000
++    private let lock = NSLock()
++    private var data = VoltStoreData()
++    private var loaded = false
++
++    public var archiveEnabled: Bool {
++        get { UserDefaults.standard.object(forKey: "voltgram.archiveEnabled") as? Bool ?? true }
++        set { UserDefaults.standard.set(newValue, forKey: "voltgram.archiveEnabled") }
++    }
++
++    public var onceEnabled: Bool {
++        get { UserDefaults.standard.object(forKey: "voltgram.onceEnabled") as? Bool ?? true }
++        set { UserDefaults.standard.set(newValue, forKey: "voltgram.onceEnabled") }
++    }
++
++    public var ghostEnabled: Bool {
++        get { UserDefaults.standard.bool(forKey: "voltgram.ghostEnabled") }
++        set { UserDefaults.standard.set(newValue, forKey: "voltgram.ghostEnabled") }
++    }
++
++    // MARK: Paths
++
++    public var baseDirectory: URL {
++        var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
++            .appendingPathComponent("Voltgram", isDirectory: true)
++        let fm = FileManager.default
++        if !fm.fileExists(atPath: url.path) {
++            try? fm.createDirectory(at: url, withIntermediateDirectories: true, attributes: nil)
++            var values = URLResourceValues()
++            values.isExcludedFromBackup = true
++            try? url.setResourceValues(values)
++        }
++        return url
++    }
++
++    public var onceDirectory: URL {
++        let url = self.baseDirectory.appendingPathComponent("once", isDirectory: true)
++        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: nil)
++        return url
++    }
++
++    private var indexURL: URL { self.baseDirectory.appendingPathComponent("archive.json") }
++
++    // MARK: Persistence (call with lock held)
++
++    private func loadIfNeeded() {
++        if self.loaded { return }
++        self.loaded = true
++        if let raw = try? Data(contentsOf: self.indexURL), let decoded = try? JSONDecoder().decode(VoltStoreData.self, from: raw) {
++            self.data = decoded
++        }
++    }
++
++    private func save() {
++        guard let raw = try? JSONEncoder().encode(self.data) else { return }
++        // «До первой разблокировки»: запись должна работать в фоне при заблокированном экране.
++        try? raw.write(to: self.indexURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
++    }
++
++    // MARK: Deleted
++
++    public func addDeleted(_ entry: VoltDeletedEntry) {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.loadIfNeeded()
++        if self.data.deleted.contains(where: { $0.accountId == entry.accountId && $0.peerId == entry.peerId && $0.messageId == entry.messageId }) {
++            return
++        }
++        self.data.deleted.insert(entry, at: 0)
++        var count = 0
++        self.data.deleted = self.data.deleted.filter { item in
++            if item.accountId != entry.accountId { return true }
++            count += 1
++            return count <= VoltStore.maxDeletedPerAccount
++        }
++        self.save()
++    }
++
++    public func deleted(accountId: Int64, limit: Int) -> [VoltDeletedEntry] {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.loadIfNeeded()
++        return Array(self.data.deleted.filter { $0.accountId == accountId }.prefix(limit))
++    }
++
++    // MARK: Once
++
++    public func hasOnce(accountId: Int64, peerId: Int64, messageId: Int32) -> Bool {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.loadIfNeeded()
++        return self.data.once.contains(where: { $0.accountId == accountId && $0.peerId == peerId && $0.messageId == messageId })
++    }
++
++    public func addOnce(_ entry: VoltOnceEntry) {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.loadIfNeeded()
++        self.data.once.removeAll(where: { $0.accountId == entry.accountId && $0.peerId == entry.peerId && $0.messageId == entry.messageId })
++        self.data.once.insert(entry, at: 0)
++        self.save()
++    }
++
++    public func once(accountId: Int64, limit: Int) -> [VoltOnceEntry] {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.loadIfNeeded()
++        return Array(self.data.once.filter { $0.accountId == accountId }.prefix(limit))
++    }
++
++    public func onceFileURL(_ entry: VoltOnceEntry) -> URL {
++        return self.onceDirectory.appendingPathComponent(entry.file)
++    }
++
++    // MARK: Clear
++
++    public func clear(accountId: Int64) {
++        self.lock.lock()
++        defer { self.lock.unlock() }
++        self.loadIfNeeded()
++        for item in self.data.once where item.accountId == accountId {
++            try? FileManager.default.removeItem(at: self.onceDirectory.appendingPathComponent(item.file))
++        }
++        self.data.deleted.removeAll(where: { $0.accountId == accountId })
++        self.data.once.removeAll(where: { $0.accountId == accountId })
++        self.save()
++    }
++}
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+index 2a64e794d..562e589fe 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
+@@ -167,6 +167,7 @@ enum PeerInfoSettingsSection {
+     case privacyAndSecurity
+     case passwordSetup
+     case dataAndStorage
++    case voltgram
+     case appearance
+     case language
+     case stickers
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+index ec998735c..786eb843f 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
+@@ -148,6 +148,8 @@ extension PeerInfoScreenNode {
+             push(controller)
+         case .dataAndStorage:
+             push(dataAndStorageController(context: self.context))
++        case .voltgram:
++            push(voltgramSettingsController(context: self.context))
+         case .appearance:
+             push(themeSettingsController(context: self.context))
+         case .language:
+diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+index a4873696b..81352cd90 100644
+--- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
++++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
+@@ -262,6 +262,9 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+     items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_ChatSettings, icon: PresentationResourcesSettings.dataAndStorage, action: {
+         interaction.openSettings(.dataAndStorage)
+     }))
++    items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 900, text: "Voltgram", icon: PresentationResourcesSettings.security, action: {
++        interaction.openSettings(.voltgram)
++    }))
+     items[.advanced]!.append(PeerInfoScreenDisclosureItem(id: 3, text: presentationData.strings.Settings_Appearance, icon: PresentationResourcesSettings.appearance, action: {
+         interaction.openSettings(.appearance)
+     }))
+diff --git a/submodules/TelegramUI/Sources/AppDelegate.swift b/submodules/TelegramUI/Sources/AppDelegate.swift
+index 941074ead..cd49778fc 100644
+--- a/submodules/TelegramUI/Sources/AppDelegate.swift
++++ b/submodules/TelegramUI/Sources/AppDelegate.swift
+@@ -2158,7 +2158,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
+         let _ = (self.sharedContextPromise.get()
+         |> take(1)
+         |> deliverOnMainQueue).start(next: { sharedApplicationContext in
+-            sharedApplicationContext.wakeupManager.allowBackgroundTimeExtension(timeout: 2.0)
++            sharedApplicationContext.wakeupManager.allowBackgroundTimeExtension(timeout: VoltStore.shared.onceEnabled ? 25.0 : 2.0)
+         })
+         
+         var redactedPayload = userInfo
