@@ -1,0 +1,88 @@
+name: Build unsigned IPA (Voltgram)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # Бесплатный стандартный раннер (Apple silicon). Xcode 26.6 по умолчанию = versions.json релиза 13.0.0.
+    runs-on: macos-26
+    timeout-minutes: 360
+
+    steps:
+      # Исходники берём у официального репозитория на теге, который собирается на Xcode 26 (в форке тегов нет).
+      - uses: actions/checkout@v4
+        with:
+          repository: TelegramMessenger/Telegram-iOS
+          ref: release-13.0.0
+          submodules: recursive
+          fetch-depth: 1
+
+      # Патч лежит в форке (ветка master).
+      - uses: actions/checkout@v4
+        with:
+          path: _voltgram
+          ref: master
+
+      - name: Apply Voltgram patch
+        run: git apply --whitespace=nowarn _voltgram/voltgram-13.0.0.patch
+
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          WANT=$(python3 -c 'import json;print(json.load(open("versions.json"))["xcode"])')
+          echo "project wants Xcode $WANT"
+          if [ -d "/Applications/Xcode_$WANT.app" ]; then
+            sudo xcode-select -s "/Applications/Xcode_$WANT.app/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Free disk space
+        run: |
+          df -h /
+          for x in /Applications/Xcode_*.app; do
+            case "$x" in
+              *"Xcode_26.6.app"*) ;;
+              *) sudo rm -rf "$x" ;;
+            esac
+          done
+          sudo rm -rf ~/Library/Android "$HOME/hostedtoolcache" 2>/dev/null || true
+          df -h /
+
+      - name: Set own api_id / api_hash (optional secrets)
+        env:
+          API_ID: ${{ secrets.TG_API_ID }}
+          API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          p = "build-system/appstore-configuration.json"
+          c = json.load(open(p))
+          if os.environ.get("API_ID"):
+              c["api_id"] = os.environ["API_ID"]
+          if os.environ.get("API_HASH"):
+              c["api_hash"] = os.environ["API_HASH"]
+          json.dump(c, open(p, "w"), indent=2)
+          PY
+
+      - name: Build (fake codesigning, no certificates needed)
+        run: |
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            build \
+            --configurationPath=build-system/appstore-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=debug_arm64 \
+            --buildNumber=1
+
+      - name: Collect IPA
+        run: |
+          mkdir -p out
+          cp bazel-bin/Telegram/Telegram.ipa out/ 2>/dev/null || find bazel-out -name Telegram.ipa -exec cp {} out/ \;
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Voltgram-unsigned-ipa
+          path: out/Telegram.ipa
