@@ -83,6 +83,31 @@ jobs:
           a = "decode=False, stderr_to_stdout=False, check_result=True)"
           assert s.count(a) == 2, s.count(a)
           open(p, "w", encoding="utf-8").write(s.replace(a, "decode=False, stderr_to_stdout=False, check_result=False)"))
+
+          # Бесплатная подпись (Sideloadly) не даёт app group -> containerURL == nil -> чёрный экран ("Error 2").
+          # Если общего контейнера нет, работаем из обычной папки приложения.
+          p = "submodules/TelegramUI/Sources/AppDelegate.swift"
+          s = open(p, encoding="utf-8").read()
+          a = "        let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)\n"
+          assert s.count(a) == 1, s.count(a)
+          b = ("        let maybeAppGroupUrl: URL? = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName) ?? { () -> URL? in\n"
+               "            guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }\n"
+               "            let url = base.appendingPathComponent(\"VoltgramContainer\", isDirectory: true)\n"
+               "            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)\n"
+               "            return url\n"
+               "        }()\n")
+          open(p, "w", encoding="utf-8").write(s.replace(a, b))
+
+          # Имя приложения на домашнем экране: Voltgram.
+          p = "Telegram/BUILD"
+          s = open(p, encoding="utf-8").read()
+          a = "    <key>CFBundleDisplayName</key>\n    <string>Telegram</string>\n"
+          assert s.count(a) == 2, s.count(a)
+          s = s.replace(a, "    <key>CFBundleDisplayName</key>\n    <string>Voltgram</string>\n")
+          a = "    <key>CFBundleName</key>\n    <string>Telegram</string>\n    <key>CFBundlePackageType</key>\n    <string>APPL</string>\n"
+          if s.count(a) == 1:
+              s = s.replace(a, "    <key>CFBundleName</key>\n    <string>Voltgram</string>\n    <key>CFBundlePackageType</key>\n    <string>APPL</string>\n")
+          open(p, "w", encoding="utf-8").write(s)
           PY
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
