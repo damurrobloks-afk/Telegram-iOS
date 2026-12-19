@@ -131,6 +131,43 @@ jobs:
           if s.count(a) == 1:
               s = s.replace(a, "    <key>CFBundleName</key>\n    <string>Voltgram</string>\n    <key>CFBundlePackageType</key>\n    <string>APPL</string>\n")
           open(p, "w", encoding="utf-8").write(s)
+          # Без права Siri (бесплатная подпись) INPreferences.siriAuthorizationStatus() бросает исключение
+          # и роняет приложение сразу после входа. Siri-проверки отключаем.
+          p = "submodules/TelegramUI/Sources/AppDelegate.swift"
+          s = open(p, encoding="utf-8").read()
+          a = "            if buildConfig.isSiriEnabled {\n"
+          assert s.count(a) == 1, s.count(a)
+          s = s.replace(a, "            if false && buildConfig.isSiriEnabled {\n")
+          a = "            if #available(iOS 10, *) {\n                INPreferences.requestSiriAuthorization { status in\n"
+          assert s.count(a) == 1, s.count(a)
+          s = s.replace(a, "            if false, #available(iOS 10, *) {\n                INPreferences.requestSiriAuthorization { status in\n")
+          open(p, "w", encoding="utf-8").write(s)
+
+          # Иконка приложения: оранжевый самолётик на чёрном фоне (слои Icon Composer).
+          import json
+          icon_dir = "Telegram/Telegram-iOS/Telegram.icon"
+          orange = "srgb:1.00000,0.42353,0.00000,1.00000"
+          black = "srgb:0.00000,0.00000,0.00000,1.00000"
+          open(icon_dir + "/Assets/Oval.svg", "w", encoding="utf-8").write(
+              '<?xml version="1.0" encoding="UTF-8"?>\n'
+              '<svg width="1024px" height="1024px" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">'
+              '<rect x="0" y="0" width="1024" height="1024" fill="#000000"/></svg>\n')
+          open(icon_dir + "/Assets/Plane.svg", "w", encoding="utf-8").write(
+              '<?xml version="1.0" encoding="UTF-8"?>\n'
+              '<svg width="1024px" height="1024px" viewBox="0 0 1254 1254" version="1.1" xmlns="http://www.w3.org/2000/svg">'
+              '<path fill="#FF6C00" stroke="#FF6C00" stroke-width="22" stroke-linejoin="round" '
+              'd="M270 562 L985 340 L990 350 L782 822 L592 708 L522 850 L504 690 L848 428 L418 622 Z"/></svg>\n')
+          jp = icon_dir + "/icon.json"
+          j = json.load(open(jp, encoding="utf-8"))
+          for layer in j["groups"][0]["layers"]:
+              color = orange if layer["name"] == "Plane" else black
+              layer["fill-specializations"] = [
+                  {"value": {"solid": color}},
+                  {"appearance": "dark", "value": {"solid": color}},
+              ]
+              layer["glass"] = False
+          j["groups"][0]["specular"] = False
+          json.dump(j, open(jp, "w", encoding="utf-8"), indent=2)
           PY
           python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
