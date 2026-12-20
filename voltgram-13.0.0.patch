@@ -3640,7 +3640,7 @@ index 000000000..f4202b9f6
 +}
 diff --git a/submodules/SettingsUI/Sources/VoltgramSettingsController.swift b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
 new file mode 100644
-index 000000000..4a4d12284
+index 000000000..6965e4c9f
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
 @@ -0,0 +1,301 @@
@@ -3904,14 +3904,14 @@ index 000000000..4a4d12284
 +            VoltStore.shared.keepAliveEnabled = value
 +            bump()
 +        },
-+        toggleCapture: { value in
-+            VoltStore.shared.captureBypass = value
-+            bump()
-+        },
 +        toggleGhost: { value in
 +            voltgramSetGhost(context: context, enabled: value, done: {
 +                bump()
 +            })
++        },
++        toggleCapture: { value in
++            VoltStore.shared.captureBypass = value
++            bump()
 +        },
 +        openOnce: { index in
 +            let items = VoltStore.shared.once(accountId: accountId, limit: 200)
@@ -4592,10 +4592,31 @@ index 941074ead..456501040 100644
                      PresentationAppIcon(name: "New1", imageName: "New1"),
                      PresentationAppIcon(name: "BlackIcon", imageName: "BlackIcon"),
 diff --git a/submodules/TelegramUI/Sources/ApplicationContext.swift b/submodules/TelegramUI/Sources/ApplicationContext.swift
-index db742a0b1..b1cd82051 100644
+index db742a0b1..8cd828d4c 100644
 --- a/submodules/TelegramUI/Sources/ApplicationContext.swift
 +++ b/submodules/TelegramUI/Sources/ApplicationContext.swift
-@@ -509,6 +509,8 @@ final class AuthorizedApplicationContext {
+@@ -116,6 +116,7 @@ final class AuthorizedApplicationContext {
+     private let loggedOutDisposable = MetaDisposable()
+     private let inAppNotificationSettingsDisposable = MetaDisposable()
+     private let notificationMessagesDisposable = MetaDisposable()
++    private let voltReadNotificationsDisposable = MetaDisposable()
+     private let termsOfServiceUpdatesDisposable = MetaDisposable()
+     private let termsOfServiceProceedToBotDisposable = MetaDisposable()
+     private let watchNavigateToMessageDisposable = MetaDisposable()
+@@ -290,6 +291,12 @@ final class AuthorizedApplicationContext {
+             }
+         }))
+ 
++        let voltAccount = context.account
++        self.voltReadNotificationsDisposable.set((voltAccount.postbox.unreadMessageCountsView(items: [.total(nil)])
++        |> deliverOnMainQueue).start(next: { _ in
++            voltClearReadNotifications(account: voltAccount)
++        }))
++
+         let engine = context.engine
+         self.notificationMessagesDisposable.set((context.account.stateManager.notificationMessages
+         |> mapToSignal { messageList -> Signal<[([Message], PeerGroupId, Bool, MessageHistoryThreadData?)], NoError> in
+@@ -509,6 +516,8 @@ final class AuthorizedApplicationContext {
                              }
                          })
                      }
@@ -4604,6 +4625,14 @@ index db742a0b1..b1cd82051 100644
                  }
              }
          }))
+@@ -835,6 +844,7 @@ final class AuthorizedApplicationContext {
+         self.loggedOutDisposable.dispose()
+         self.inAppNotificationSettingsDisposable.dispose()
+         self.notificationMessagesDisposable.dispose()
++        self.voltReadNotificationsDisposable.dispose()
+         self.termsOfServiceUpdatesDisposable.dispose()
+         self.passcodeLockDisposable.dispose()
+         self.passcodeStatusDisposable.dispose()
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
 index a40fe91b8..13a326ef7 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
@@ -4795,10 +4824,10 @@ index b7c69492d..79b1e5232 100644
              
 diff --git a/submodules/TelegramUI/Sources/VoltNotifications.swift b/submodules/TelegramUI/Sources/VoltNotifications.swift
 new file mode 100644
-index 000000000..765fb0d5e
+index 000000000..1cef817c3
 --- /dev/null
 +++ b/submodules/TelegramUI/Sources/VoltNotifications.swift
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,122 @@
 +import Foundation
 +import UIKit
 +import UserNotifications
@@ -4806,6 +4835,7 @@ index 000000000..765fb0d5e
 +import TelegramCore
 +import AccountContext
 +import TelegramPresentationData
++import SwiftSignalKit
 +
 +/// Voltgram: локальное уведомление о сообщении, которое пришло, пока приложение свёрнуто, но живёт в фоне.
 +/// Настоящих пушей при бесплатной подписи нет, поэтому уведомление показывает само приложение.
@@ -4870,4 +4900,53 @@ index 000000000..765fb0d5e
 +    content.userInfo = userInfo
 +    let request = UNNotificationRequest(identifier: "volt-\(peerId.toInt64())-\(first.id.id)", content: content, trigger: nil)
 +    UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
++}
++
++/// Убирает с экрана блокировки уведомления Voltgram о сообщениях, которые уже прочитаны (здесь или на другом устройстве).
++func voltClearReadNotifications(account: Account) {
++    UNUserNotificationCenter.current().getDeliveredNotifications { notifications in
++        var items: [(String, PeerId, Int32)] = []
++        for notification in notifications {
++            let identifier = notification.request.identifier
++            guard identifier.hasPrefix("volt-") else {
++                continue
++            }
++            let info = notification.request.content.userInfo
++            guard let accountId = (info["accountId"] as? NSNumber)?.int64Value, accountId == account.id.int64,
++                  let peerValue = (info["peerId"] as? NSNumber)?.int64Value,
++                  let messageValue = (info["messageId.id"] as? NSNumber)?.int32Value else {
++                continue
++            }
++            items.append((identifier, PeerId(peerValue), messageValue))
++        }
++        if items.isEmpty {
++            return
++        }
++        let _ = (account.postbox.transaction { transaction -> [String] in
++            var readIdentifiers: [String] = []
++            for (identifier, peerId, messageId) in items {
++                guard let combinedState = transaction.getCombinedPeerReadState(peerId) else {
++                    continue
++                }
++                for (namespace, state) in combinedState.states where namespace == Namespaces.Message.Cloud {
++                    switch state {
++                    case let .idBased(maxIncomingReadId, _, _, count, _):
++                        if maxIncomingReadId >= messageId || count == 0 {
++                            readIdentifiers.append(identifier)
++                        }
++                    case let .indexBased(maxIncomingReadIndex, _, count, _):
++                        if maxIncomingReadIndex.id.id >= messageId || count == 0 {
++                            readIdentifiers.append(identifier)
++                        }
++                    }
++                }
++            }
++            return readIdentifiers
++        }
++        |> deliverOnMainQueue).start(next: { identifiers in
++            if !identifiers.isEmpty {
++                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
++            }
++        })
++    }
 +}
