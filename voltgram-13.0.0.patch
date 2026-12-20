@@ -844,6 +844,140 @@ t?tf3K<>gm=jBS4L|MlYka8-luy@YnpfrY@5p*RFAc^MVy3b;wg{{TBj+q3`x
 literal 0
 HcmV?d00001
 
+diff --git a/Telegram/Telegram-iOS/VoltCatIcon.alticon/VoltCatNotificationIcon.png b/Telegram/Telegram-iOS/VoltCatIcon.alticon/VoltCatNotificationIcon.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..224dbd9b9dd48cb090e52f1b7646bda33d1d3e06
+GIT binary patch
+literal 1030
+zcmV+h1o``kP)<h;3K|Lk000e1NJLTq000yK000yS0ssI20_%!e00047X+uL$Nkc;*
+zP;zf(X>4Tx0C=2ZU|_09EGWof5@2A+%_}Jia(7aQh>TKTzskVEzzBhf$;AbZ0RcV?
+zKmemr!MAHbbwF@g7i1QuJYK+^l3JY1z`)1>WLG8^6qNwkEkL$Xc}W3?y#mM<DFQkQ
+z$le2Dr$g8mK<p$4`w3W0NRTs-{R7D6D@#rX>SY3%X^@wanFnNB0NHj)NNUoN*bp~>
+zfqY<TW^#5&W^Ss2dR}r)vbsW8W=d+lf`*}vp^lLziM}HOl%!UafN1CZg36-I^o$Y(
+zBLf3-1xH{|rYd;mCF=p@Kyd<5{W%aE){J6j5Mud@7#J+RGB7YtK!_#HWMJ6d%D^CT
+z3n8YmfPsM@7`EHaCzlqLL9J(G{Kmil2`>mA5|>~W11>fsOu@j6fno7=28NJo1_qzA
+z3=A`8F)*m50qu!lU<lv^id!-;eq(`SC;$LA8C=bzoYkWM00L%7L_t(|+MSfUPa8oH
+zhv%^%VHZ4t#7iK7+##W03dF+%(%R{g2vT5*P=t<DG*q;thY*SU0~DBs2wEi4Stlb>
+zm_UpjOBe^tAqwB#PKpD^AnZs?H@o}o%=~s{5rG8+o@5MwmG%&^iVFZ#@m6LL19wS1
+zaH~aTX4iF?Yna)KXN*Q<rIazIVq`=lBG+{ykykrA-~4``>uM1<8jV_3JQ(Z;FhukS
+zjEIP6j9y$^+}euu_VyMEmlG2&_xHaK1P3-ZW1&z807|gO696GHvjTvXl~oZj#$>bE
+zjg1Z4wx_3~05CE<y0EYS07})~QFpLXwE(cZ{7FQL#iG_)L_{Q$$qWt-0>GQsZzm_G
+z0D!sX9_*3faKwvgjFI~m3XRRre;gSe1pp#-3nMZjwYPUnO}$GdlUG+)xm->};_>*+
+z&CS`_nbz7ElS-vlS3eUmB9)RQ5kaK$^IT(NgJoHPKwxig4*+&|cZ0#;`ubO9)>?OV
+zcBa#(ZEdZdF1KnSqKNVP{Y_0xCnqQM^$p|W<F;)d9{#XxyTAW=>1aOxr>m>0{GC1J
+zxvs7*9FFAkdB<^F*S)^J&SWylWO93Z+i@HbIX*s~iO%?ZJ|afse>DSOPfuWIXlN|-
+zqFf}~wvUc}ib&zIu(Y()-QCmtthrP$0D0|+7Z>?-I{hnks<mEQ`;yK6?(6GIBoYS)
+ziC8T5es(sO%XM_LTb4z{B66=u5Sd6Ja%pw$!(2;CYk7H!Ys#etAbilFMC5g!)<pnR
+zN&%oJk}>XsDZ)xqNkm@dRXzi(GSdIGr;`Bi7bT1?_~E)+L;wH)07*qoM6N<$f;k|+
+AasU7T
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltCatIcon.alticon/VoltCatNotificationIcon@2x.png b/Telegram/Telegram-iOS/VoltCatIcon.alticon/VoltCatNotificationIcon@2x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8acc8bec478fedb04265c78e25178d8f48de685
+GIT binary patch
+literal 1749
+zcmV;`1}gc9P)<h;3K|Lk000e1NJLTq001Ze001Zm0ssI21Dr2900047X+uL$Nkc;*
+zP;zf(X>4Tx0C=2ZU|_09EGWof5@2A+%_}Jia(7aQh>TKTzskVEzzBhf$;AbZ0RcV?
+zKmemr!MAHbbwF@g7i1QuJYK+^l3JY1z`)1>WLG8^6qNwkEkL$Xc}W3?y#mM<DFQkQ
+z$le2Dr$g8mK<p$4`w3W0NRTs-{R7D6D@#rX>SY3%X^@wanFnNB0NHj)NNUoN*bp~>
+zfqY<TW^#5&W^Ss2dR}r)vbsW8W=d+lf`*}vp^lLziM}HOl%!UafN1CZg36-I^o$Y(
+zBLf3-1xH{|rYd;mCF=p@Kyd<5{W%aE){J6j5Mud@7#J+RGB7YtK!_#HWMJ6d%D^CT
+z3n8YmfPsM@7`EHaCzlqLL9J(G{Kmil2`>mA5|>~W11>fsOu@j6fno7=28NJo1_qzA
+z3=A`8F)*m50qu!lU<lv^id!-;eq(`SC;$LA8C=bzoYkWM00lKkL_t(|+U=KHOjJi0
+zfd7AH&K`F`wuUyoV2nY!BrXYJ8)!<Ox{bEPDuGJri&Z3EqkS-4r9qx(O4ykAsBR)n
+ze8A{KL2E*nHL(;oT8N59aJg)>i@Qinq^8E@T>d^xIa$HIps~I<IoX^uGdtgZoqq-y
+za1#jr_r?GK;SDsD>^GzFTX2?6LQFrJegb<rB<GySNI#lt!b^e~V?>5wXaxl;7-KI)
+z8itmi|K8H2c^R#p?ZdeO0II6CwYB&4^&v9E<RJzCcDwz+f$v5~$2^~U0AQ|v;gcN_
+zkuxR$pscLy%9Rii-MMo|aDm7;SL6^P*4BPCF)>a=MCASc(5r$GIU)yuJ$v>%dGdsa
+zbX^}A8L`_PoC|5U4I4hcbm<ZiUB7<4zP^5JZ0wJ|egHt^F9~K$03he$*s)_$mD$-@
+zBD!(ohD4TERGd9~Rt_~cAF<mV0MOFX5|76bS!#9$T?GKz?T*gQPN}GAnucKz(XCsz
+zii?Z=e!r$^L==m~JRT1K2&M=jcJ10dJv}|=f<=N6IU;j792YM9N<<Q1HN!BTJ$okK
+z!{KmgX(<3G!lo)q0AT0N-4hcLM3lk)0z;-rR>ly3IyyS4s=m;5T?jERuT)i)W)Foz
+z((;CBl4$}!US3`_`WF!~#))VV=_I43z1_D^SF4$(Y5n&1_q*M00I(@40Cb)?)Amyv
+z0B~;0D!33i=ZehNO`EFIP!~!NkH;%2J^}!T!x5c~)_?uYqS8s)ndRrdd-rbGG)+y@
+zWHea}P17XFFbw%($rp)4a&mH47ZyEz`p>$u4*-BMkpV0taNW8Ow{6=F0Q>hJAfiMf
+zkxENl*XQ*}c2iT6&*!^#?N0#UDXGtc5t++XeD2)2u3x(D-Mc538yXrK92m4n;c&RQ
+z`N-7N6cOFOfB*60$H{SSn&#x><jmhQO-(-_q9WAHU;qZdrK!DMFA<H5jO^RDFE=;0
+zp<#!meJB(HfUR4<_51yt^XBH3WbLKpqtR$yo-<P|c>Y^e?KYdOp`l@Tcvw}J$iE&w
+z+$2|*&Teh}QTA6=RgI62o2F@bTJA8dt*tpZIc~Rm)v8s9EW-vOBe}MAOCS)4#bS|2
+zL~eeFY-ni6TJ++@i)+@b0RX4-ozc;;dCry+gu~%er#ia3yBixDQwR3*-%jVUl`B`)
+z)YKY=arEfX<;$1LRF<nheE3iZrJ!KNi4!MtbC;HumL(F2<k&V0L)Z1Xx;i1mT#m3s
+zq*GCmYj!q4MAOsL^CJ1?&6_f^Iy!#dyLa!r*p?D_y@&pDFN&<dh}>pVw{LH_eEIjT
+zu5L?-g}Ed%XLxwnf?1uXPoF-1{CF@JEH5udWSR3=`gq5V#-5(v3JVJXFc1jH?Lyae
+z>0ry4L^Lokuy$>kC7h%_c<?~#TKRFM%jHT{Ar_h%mo3Y;Hu3jYyJXo<&Qxgt!!RB_
+zdK3%>ErEzA*c<Ha?e%)S*`2Fi;A6&^V2mTMt5>hyzJ0sBy}h?LI5RVo?8xLcI5>Fl
+z;6X*PIi1cxAaL@e-|2L6E--trWf^JtEnDi=uiqerFDxwbcs`T0xu>V6y1IJv=IV_b
+zzpSkM#AZ|H3O+E#d_G@^yCm(oC-cz<0Z<4<E(!oOHMN>HTT)UouYAj7Mdb1lh=7>>
+zz?$i@h=|NIO#onwGluclR4g7pf4*CA1sP|IGsXcx&XF4qXM$2y|5vyz5&$9cOe?>J
+rYbqkXA{7Am8@iXjy&t~?zrOY_FpKZcZ!~&;00000NkvXXu0mjf8@eY?
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltCatIcon.alticon/VoltCatNotificationIcon@3x.png b/Telegram/Telegram-iOS/VoltCatIcon.alticon/VoltCatNotificationIcon@3x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..769840d90d592b6a5b4068668fe59dad649facf0
+GIT binary patch
+literal 2677
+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
+
+literal 0
+HcmV?d00001
+
 diff --git a/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoIcon@2x.png b/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoIcon@2x.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..9d606e270a489d2213ae4b4e94538163c581e282
@@ -2031,6 +2165,184 @@ e@(WKMpJX0>CbC!asRzz*f|TVo<f>(?BL4^EDewmX
 literal 0
 HcmV?d00001
 
+diff --git a/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoNotificationIcon.png b/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoNotificationIcon.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..79b8c356ed09ab71a7fc9467f0b31f85efcd6f0b
+GIT binary patch
+literal 1143
+zcmV--1c>{IP)<h;3K|Lk000e1NJLTq000yK000yS0ssI20_%!e00039X+uL$Nkc;*
+zP;zf(X>4Tx0C=2ZU|>AK00b-s3=Fw>B}GB*P6`o`Q3~u27#M*N3=)%z3m9+%psH`z
+zAZjn`;!%eSaHgadCj;pZK&(;(v>a%p2#_t34q<D6*hvt!4TxP{Qcwb92Y}c`AwkYS
+zb_$TKk&eVpLSiQu6oJ(D0NFOVIi<-6cQf#$=7k0WX$~NkVJKz@VsK}00{I`JB!3YD
+zgT+?{2IdI}v80&{4BJ~77$j~X#8ehAFz~l9Fl;-I5JQAXL1IxNScnCPnbOi27(Oj$
+zVBn2pU=Y5*z`zv^3kV!;Qvkcoogp6x(;0FYQh_3#40#O640=G85rYAPA%htJrq(|{
+zM{M9w0009jNkl<Zc-l==O>Y}j6g}t8o3Rr+{z`0-IB83=B9Rk;gs=jImJL~!Mc5a$
+zD_~dtMOkH47QkNsenychR5l<$NVsmkijyez*fa0F%i`H-Mzfgrq;v1N_nb4_+xr9n
+z098a$WNm(UcsMsVe|mb{@4w7*8^@+zZ>+7YHk(c7y!W0|fB?)4sm7Qz9X)&Y>tHa5
+zB08rcBsrN(`u+al;mehk_U7hWQ6#DX1QU=^B*Wq5)2F`-ha+PmRc}nB3P4F1BLI56
+z9^kikw!H-j00MxdbME=`--g3c92->toR!y5T~&>VdcFS9(NP@7q3#r%Wx2JMq-vOl
+zQ)bie=}YqOzy7f{Cka4QA;R2dmzS3!RE4S|12GM>ulkc14u_-BNQ9~?fRa(~-=1@x
+z6q3ba(OT!6Hzx94t@Y%Ti-_cTJ|2(5jgau(#c?7c&bd-)zT53?ZEdyNE0amSx3^cV
+zR-IFlSN-!mCjn4YL9*3qkzwsor_<Tl>3sRs7u(yNv$L~1cRz|_qw2#JjgdkjQB?qj
+zg!h^xaih@~3<l@t=kImj&8>ZZ_k#xy9v&PV+`PG_sz3esbCQ@WvuiinwR+t-PeK3!
+zUL@MsSg%wo-s>N~|Jmtmudd#x*B2js{pij0^{uT<5?&F<@nU0<l-E)PW0n>c+AD2U
+zO~>Q6cit%^iI5i;7p<i?7Rr@i!{z1WW~=3#3sRZTnWUjqYt>q<_RZtRXM@50`=2j0
+zmp;CGr&g~WA04a0T30TYiiNo>%fj*m(4anmN~Kb7)U9<-o_yQwc6WDoZ{Pm#`yamB
+z|7^cnt%}I`+4*eM3eW%=N{|B2a;a1<mr0IB!)%i6@9*Ebwb7_ArfCWwE+o!7Bceb6
+zPXz>MUEXLkCX=i<SLnZZaeDgSy?dXwTFsM_Q&PQ$kg<upbD#ifW**jHp!xZ^mG*Ly
+z#A%wodNnX6IzB#$A|b_lH<^q@#5v_Gk_7y<0I^so8e<m9m06gk!T?CqvG;!FHVrdh
+zWoY_K0qDJ6J5C?xy!Wq<a&6|T41#2uj;`ngMx<DqJLfp-^*@A$pnO4!fP4S|002ov
+JPDHLkV1ma<44wc0
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoNotificationIcon@2x.png b/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoNotificationIcon@2x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..bdd9d5f86b52fac75cf0add50ca05334a3016020
+GIT binary patch
+literal 2510
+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
+Y0qw+ods?$#oB#j-07*qoM6N<$f=QC4PXGV_
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoNotificationIcon@3x.png b/Telegram/Telegram-iOS/VoltEmoIcon.alticon/VoltEmoNotificationIcon@3x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..f70cb53dae71cec51da44df7f20017cee766959c
+GIT binary patch
+literal 4077
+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
+
+literal 0
+HcmV?d00001
+
 diff --git a/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneIcon@2x.png b/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneIcon@2x.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..fe126c7c7eb8ee9519d4991440d7bb8bfdcbbe04
@@ -2626,6 +2938,87 @@ Srztca01)c>YL%)sVgCnbVx*A(
 literal 0
 HcmV?d00001
 
+diff --git a/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneNotificationIcon.png b/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneNotificationIcon.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..215377f2a00c933c96917d654d859aa816c6120c
+GIT binary patch
+literal 365
+zcmV-z0h0cSP)<h;3K|Lk000e1NJLTq000yK000yS0ssI20_%!e0003rNkl<Zc-muN
+z7<qu17)4A>Ow3Ho{~7+Hi8JES!^p_U$jHdR!0_+iKN4(aVq#)oVE7LMni`sk@rm!=
+zy?gWa4HFa7|Nl@YuwdHu|Nno8Rcx$mj`j|rAwj}|V%9cx`}XfgQ;e<|Vyd>b4mTH{
+zhl>lpAn%)x@6Vk*f9?8>o40Pl6`(sC;#4IirHvamIypGMd-w7BwaZtoUd+kN<X~gl
+zvUU5l8&@Ij!eTSTsV`o<$ji%9P*8mE;Qq@OFXv91A|)bvpNm^WObBAZ-@ku}ipI02
+zPSw>kMnxvPdhseGB$$DLfti_^Kxi{FGcz$U$;ruyic9R;y;Fcs==JNj`w#AW@!|!V
+zvvC4WPEK}qb_NCp9&R2Bb1M!G4w4ffBoxU3kmSY4$Vk2s!w&!ePoi_GC~#mQ00000
+LNkvXXu0mjfKW(QL
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneNotificationIcon@2x.png b/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneNotificationIcon@2x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..776c07851d8f8faf62edf3c0a4f5146780af3d70
+GIT binary patch
+literal 846
+zcmV-U1F`&xP)<h;3K|Lk000e1NJLTq001Ze001Zm0ssI21Dr290009ONkl<Zc-rli
+zT}V@57{{OYoU?;2&>izkr*oS|ZJ4Rk2)~W|xC+#%DK-d}R7l-aH+G>|7fJY$U{=s4
+zM20biq%ORYqQX@+OCj9U<`;fV=bR<7_na;kOS*7#r4j6Rea`bd|Nry8{};fIA3uKn
+zH^{$Uksyd2Re%s8NfIHnbBYOqAP9ovIG*PLAR!@vrfIv~?)?y3mq`4Yn+;{P6<U3V
+z-a4~z;rvAaAj!>CQNFbV0G{VDk4cJB#~;W)lB3n?q>)k9B`W~oSaEnPLT$-Xgb>Eq
+zWvMh$nwOI+i;z~GJ0q4z>T0eyoj5-?PaYF9Y&QLc#;#L?G3Gc90BD+yj^2}*k`Wjf
+zkd%}d7poKm3N<CA-<R#$^5gye{Y%UCp`k$laDDH4W1i=oPA32)CnslQWX;Yj5QtLk
+zQw1}-9(O!ROHaL9URG9iY<+FL`^9sqRKBoiou8j`{kWNbn`=b~u`F9zS=rm$+tbsd
+zPE2;JtS&7sPE1V(P(&CTQdf7m`cid6LsNEIYLqOB3E6FUXW)6><87ukUn<5}r_<Hf
+z*8@OP!}Ybbbw(5{6bAMWd}wKF27m{5Zl5@LYIbT|CX-q$Q(uNhOy*&aay=-<7$bxl
+z8ynSXwWdfjW*N=N&5|jk??3jvdi|0lh)1_>XbTFaKMy(=ZPOD|#!my;hcm;%#qN{u
+z`;J`;HX4maqfsCbbav{Omu;)7-{f+6;n9KsQRwKB&51aY63F%{m8ua*xY#m2?u}w^
+zFVe;|AW8CRd;8>=rRwzASXIKoq_noyoAYyX;}*-aF1<H$Jy`9A<2a15`vDLNg(OW&
+zq9ny7g<;|_xlG>G)ort_Fu}~oSBuBY+Ct-v&I5o*Byu>`-n=#3dw5?GA+D{hnVp?)
+zX>KJ+y06dRWhrW_VafA+P*9LMDPB{gF_}#?O@}a|tc-NMzAGi|klAeZ7#-kqN;3?j
+zQYis|qJGXDw?D45xT5~*HHHy+x#K?_!o7HwWfcm=w!itm1=IFQ^f=AGZ12a9A3r<5
+Y50>&Juv$=yvj6}907*qoM6N<$f~)w7H~;_u
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneNotificationIcon@3x.png b/Telegram/Telegram-iOS/VoltPlaneIcon.alticon/VoltPlaneNotificationIcon@3x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..268f67869e2f32c5c00c87e02a4bfa347424bfe7
+GIT binary patch
+literal 1462
+zcmV;n1xfmeP)<h;3K|Lk000e1NJLTq002Ay002A)0ssI2wVqBT000GjNkl<Zc-rll
+zT})GF7{}k!w}-F8S4(Frg0!}Pg3QulL?P4<;^!98k~tOFAd3o4FEqLflWDRIF>VRY
+z1a+CB@nUh{@M5|MI6(>ut5~UE`H+eh8OT?urKLUReRpvdVwUWJgDA_+@9Lb3llOm~
+z^MC)(^Bw?rczAetczAetczAeb9DzUpAp`&r1TovS5(EJu6bJ-=ONVf_mv&Ms0APVa
+zQLsC|^0%8sMMV(8sn%OK)1@T{0%MF20ssV3fjXUT^9LC#bvo&sIbN^V*4qaFz!=X8
+z(F8#V1OkR(SV1a<JSBNWUf%Awg>j@0+5d9D_M$ILEQUfM!!YcNy))5lX%RvgV}@bG
+zB5`7(X5-rQojbM-4~+^*s()}`aBxs2l})%@0Tk8I-p-nbVVJiqdeR0g0s&MhRU6i=
+zS1*1aV4Rw^TpB5VHPLnDrz^i+zp*k+w{Gov#2}ByYiYM|SWY<o9Yzquqz%HtB+HVP
+zMK4gss8neybt6LqJv}|DxH#AN_|c=sDk>^+v$9nRMPuVVl``65v6vn{;NWREo$zAU
+z!x;Pd`D-*up&{Ze8JWwIl1Ilz8t?z{W9bEt$GvCo9>d+c8#iw1>}o$zSeOvAP^DB>
+z-MTH2NNl~mW#vCJh?$~hPNE@%tZM-POO`CzwQE<Vep_s8Tyyh7rBXROG914sW~)A<
+zsj1O}@V&;yef##yWYRiAUFoGuCyP&YJn6y=mP)0qZLLklMuH#!n3`$<2hj|}goTCW
+z=H^ycSDQ?xtgLK=aC^JOK5F-Pya3@AlWDOc>a(03re<SF$(i)@bVI#iUU<X`jW#J!
+z9Tg>)E99<mm&MY?ttkpQ1lf@zM+yoGq*5sWU}$jYY{?J7AtFCtKOa)aFdpbf-D_%D
+zv0>9Avl#%ebLaNb(u*YN1F(Dd{{1;0Z>y@UZ++Zh?Y6dA9&<4C)I_r-fe@yqrm~6=
+zLf@YJ&f#!qHQJk9T`H9_B4S>}wW}u61B4L(K)?CJ)2B|+-U<82@VL`yG~TbhU57Ez
+z_o5GB?0DtiCYs~Cl8}&)k+B(L!rJ|`@c7q#FZ#?akE}gCb$4p&40S@Gkf!Oqd7pfF
+z;K0z(sGqOD*W<;QHku#y+Z{D`>NVP>3m3)Y<bCS(df#5;nayUi*$e<sDC9*aibSCz
+ztJPXoRz}k_0Dz|Hw3M{ftJchkjSd<g2NSdq3MT-XyEwk4rq<H=WQ#td+uH5*dLe{U
+zYAe$c%?>~aA*=Q2nUXWF2TMRez`ladDSxV^qbu-tgKVx8F^tpc1Q?Kz92j^RKm|I-
+z>{V5joSOqj(Fh@S24Vx7y=H^ui^GR=c4YPcIbePEtnjPjE|;640!fnmrtp|lCY8>W
+zC8wlFLW8<GJGpnXX?8@6F-_BKY$Jq7lGLiz{(dk#Qf7M4Y<u2kx4&{aU5+tlW#z5N
+z`SV3$QAkLzz}L5}-NL>+mqzghM<oD&L?TIAx=j3@M5&6=tx5}^0*p<@?3^rP^ZlNl
+z=W&bTXb(+7VYjvW`_reVI^4anO8)~YkP?Z)8tRR1x4XEwxV*e<b^028X6E{J8*H}T
+z3+FFVR1it}K5A{n7{7ijcsHUaQ#>{{+B4xkc<|t%Lx-!XD_h%Ix}S7vH5!aib@i?C
+zt5*YqgBltdX2k)KEt^`c#u(@4=K}ypl4OUfi12ym&z|4@QFdgwQmbBm{rZjM<mAam
+z-leBme0+Qi2E*mcmnV-c5JLNyy{7iITpkq?Dvpnj4-E~jxb};~;o$yNXQ=A0$HL@o
+zqFS?6ueaHrpF4M!^DdmJp9KHr`2QpXK@fo8Y-JuE9v&VZ9v&VZp8qR<0eWPH>=(~0
+QBLDyZ07*qoM6N<$f=a}{wEzGB
+
+literal 0
+HcmV?d00001
+
 diff --git a/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramIcon@2x.png b/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramIcon@2x.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..03369e28f820679af62a239795ad307624b6d029
@@ -2939,6 +3332,82 @@ pY&6ES)cOCv|Nr-KcnG>+mOE7}ib`6xxqNK^M)%DOYV}-W{sYZMXPp25
 literal 0
 HcmV?d00001
 
+diff --git a/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramNotificationIcon.png b/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramNotificationIcon.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b8a2a0befd6dea9dfe4e00140045feaf5ce7fdf
+GIT binary patch
+literal 376
+zcmV-;0f+vHP)<h;3K|Lk000e1NJLTq000yK000yS0ssI20_%!e0003$Nkl<Zc-rlf
+zze)o^5Qo3nyW{Rcq6zua8BD+w8XGZSBPxi6B7&8bDEJye3LhYdkB~-u06|N;h=q31
+zKq{?`ASN+)Yjcoz1d^13UpF&5`}^(8!k@$#^PCb4g@7LaZY7usC1W=T7=o#OC9^S3
+zid?K=4dl&`juLu4o(}viB-zcem1Q|iEJd}(w~wjl`GHIrOR<z;XO@Eka|ymWxDI%<
+zeHN=US}4KS1IkL!n#~!GimYVFXTaj_h08kIdFBmlo0~d~7KY&IVYYid5tC$u>u1ht
+zq#P>i<fieuh^F#5WIAEuHXmJ1OO!XDL%WUR^6*OO3L!8Y_zexrQoMJ_Mk%jy-=y`4
+z69L8f6IzejnSemTrg=!(r4Z+KpSNRNGboKFYO$B^hq<ZAzpl{tDHC-LK2Hh%1pENO
+Wwn}LS=1BVh0000<MNUMnLSTZwC8P}i
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramNotificationIcon@2x.png b/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramNotificationIcon@2x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b03c1b8d9ad815761000c531f8a8388b4b1dc92
+GIT binary patch
+literal 816
+zcmV-01JC@4P)<h;3K|Lk000e1NJLTq001Ze001Zm0ssI21Dr290008_Nkl<Zc-rlj
+z&1+Ow7{-6^Ip=2LB!<ywLLH}xXrmDYomE3CA!03416>zOD!AyX|A0$D!G)l>5DO6$
+z{3s>v#BN-<QIH_f1ZzvHX+sF4!kCz^d(Syt+?m8FlNpU4p)k+(o_l}yectmv=Ri$0
+z)%1Utyua@%0kHl<)u9EgK9p}tFbe&OeF@F}4Bu{F)>3&(o)VnL75!XS&*z)yZKr25
+zpR_VE#;$7!OA8idR$!(GO0aGTxw(;^4884ir)g~hfd#OfypQ*2^%mfGvxpEme393=
+zo-aP;t9H6tX=(%@#LZ(p+A#K<8-E~RU6~J70gDiC6zj1bJVudiA=gH(jqFB(1SqgX
+zvxUX6`Kpc|A2AzY6ww=j<6&?f3qWH)*GC-M!oduk&0rvk*D?AJ&+_bTr9mSe4_Y%d
+zP5(&w?p6WEFSI1-PSd-Eo-~;hC<w73+C#uto->13#}8SO0XP8bFiCzIW_$*%%KKa%
+ztOW1rPILS-cBe=sK|w?~2M{FC^*ov6>;ry&!uPv5z7GK(Ap)Qkc7bz42(Wy5EL-t(
+zNPeC=U7+F!)_~*A-&}aem0wBKG0@BYZTK0yFHo&VC%FAPLz5_}6kAp1IJ1^-I_TTM
+z)^*(clk-E|{tMtxJD0wsxq)a7qe>d2666N><yj@4D}j|D#iR`s>9st~7apDH;@GEP
+zu~A7nI*$YlPq61Y4t&LwuClq}YziGu^BBd3dM+Ly*MXhI`;v?Vyhj<%4PiY-5v>fo
+zh<6?VqX-=xDRSG1rZEN#IHC}(3S*-T6VJK!+p?ii;^^zdmM?lf_L8|N^cwDt^W7~*
+zr!dJvN1R9M=pSKf0j;Qd7{2ZS7B_5iju#=KI5o)S$7HW^`W~U66NoVLk_*F?LSy9@
+z27%EdJU)yPg5p1CH*)K1{4uT`1peFjcXQ|hBZoP<6TqlK?_>3Kva5ON;_>cpN&7aD
+uG-U>F)uh#XsI>&Jy7kpmQ%yCkqW%S?-2>OyS9`Jm0000<MNUMnLSTZ_mv#*R
+
+literal 0
+HcmV?d00001
+
+diff --git a/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramNotificationIcon@3x.png b/Telegram/Telegram-iOS/VoltgramIcon.alticon/VoltgramNotificationIcon@3x.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..2adb24275d9d655a4b381e73bdbce5af15bed579
+GIT binary patch
+literal 1252
+zcmV<A1RMK_P)<h;3K|Lk000e1NJLTq002Ay002A)0ssI2wVqBT000E5Nkl<Zc-rll
+zO>9(E7>1v7&YhV~DHLe=E2YzdfFLeV5~>7KE0oeUF(xjIu1s9Ga-nhM)`d|MF$7Tw
+z5<^5m<R@zUiHT`qVvLc{mSPbQQ4k_cDJk@JX70J4i+f8uKua$z4NdO5oZLD0nfH9(
+z`<*!uD^{#nv0}xF6>F+UE3}$Atd5=vxC)HI(FGqaE@fc}fKs>r`lPaIg;IF_(1)wa
+zXvnZR!}>)W{g>MPXoWAMt>a7vt0M5!3RXZ!8rICEshY+NtIN?v;DJL|@0g5q?sjAO
+zf-hJAN|QWVK}$6o7O`wLB)|g?uOAf3^7fH2t?W#A0Vsu5SU<!C7EGhAl9n3k7E&<-
+zG<b-I&4<;Z6eh)YCpp%GR#=%7=;6gGgRDzuvayQhYSt~Fv;=@Wehy#4O>oq(#uDCX
+z8|=cn3Vn02YQ^d~G-hb3X3boZMIewT*N@Q{b&D{zf=<wJfgk=sDXf2Y$|HEO2zIbo
+ziyhX^r@4krRjew5Bv{Dfx%fgtlPpFCa6QtAn~W5c!`2S0;AlLVQ0U=}6%;^un)Ma5
+z)KFhZ^-OSvHCC{?h7?#1bTN=;^J0n$gVq<c!^Ivx`vb+8Y>ozfoi#Iq`bt`Ac&vi*
+z>7c;F&*SHYw%#$2MDpzE<o$LUs(ATfrWwR9NHkw?lI%QAUmiyn<oCotKTyV|49(Tl
+z&ZD>(1UzgOk)cWz!6eWLF88swled1OFUzh5nwNu%*n(*%U<__QA9kX+%|M9&9n|iU
+zQoebT`${1($m)VZD~tk#6?{P_!0=ZOyE^&kIOncXU&-EQC@;aghNEws&(_CD^F=#<
+z_hH76bYq1M))}yz=w)FE=>%A;4T*ynYlTUHaO5J}JJ^4c-YmfDkMLS8Sgd>FF=NOP
+zk9XT5pCuwZzqpiVm-F0m?w<od4uBMRe1Dd0?R<46+~Ue<?ASo#QhYaryIEE+DO%4^
+zckuRyjXQx3W=F7nNke0X=U394L15o0-fQRQ3qZKV^_A>uplTN02nG*_e(Dg1{*2Iq
+zk(~~@?fU8~X5$MdE{D-(1rc6-h&R@w!R9e~v>;LmPF`Zwr+7XRu{<J2Uf{aG?>(Wr
+z!StS;;)5r6dL=S|FQXBMN$0Tb7<oUk&Eq;xU$0bw6|*?l!m>GdE=D7QQX?)cfTpLP
+zrMttHjq0?%W9Y#6AQRWlW7&MN{Wux~?TmJcus$lu$6Z{`VsvEUaY2W+3Bc(q_*oKx
+z$A+$MvK}Ul^}`1W28t%<vb`hPK$%cz0RD5qq7|YTuxva`?dP<f#iUWDpk%F&O7Z1s
+zPF;zdbQ28S?b4S6&?$Bw=iF6}c2l>X7ry2EHJsuw<HAm`Y-t<UpVRR|2h_bex?OM>
+zaC!3xig0M}>}2&Gw*HFMm=rmSB>3eVKV3jYncEZZbP##xuOVqZ=?eEf_zUA`F1fta
+z%DR30c$Q=ulVVHTh+}f{WE8-GCgc^Cl!ifGaK$m`%!?25bqh%|>30{mm`@sD$KxDs
+z8u|?*h59{oT?CXBF+GVI)j~6cZtL#p>$%v(Sg~ToiWMtXtXQ$8fc^(ec*-TNZSU~_
+O0000<MNUMnLSTZ;Yg!fn
+
+literal 0
+HcmV?d00001
+
 diff --git a/submodules/GalleryData/Sources/GalleryData.swift b/submodules/GalleryData/Sources/GalleryData.swift
 index 92b7eb9af..0dbc81120 100644
 --- a/submodules/GalleryData/Sources/GalleryData.swift
@@ -3079,6 +3548,91 @@ index 000000000..13aaa9fc1
 +        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Оформление Voltgram"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
 +        let currentIconName = context.sharedContext.applicationBindings.getAlternateIconName()
 +        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: voltgramAppearanceEntries(currentIconName: currentIconName), style: .blocks, animateChanges: true)
++        return (controllerState, (listState, arguments))
++    }
++
++    return ItemListController(context: context, state: signal)
++}
+diff --git a/submodules/SettingsUI/Sources/VoltgramInfoController.swift b/submodules/SettingsUI/Sources/VoltgramInfoController.swift
+new file mode 100644
+index 000000000..f4202b9f6
+--- /dev/null
++++ b/submodules/SettingsUI/Sources/VoltgramInfoController.swift
+@@ -0,0 +1,79 @@
++import Foundation
++import UIKit
++import Display
++import SwiftSignalKit
++import TelegramCore
++import TelegramPresentationData
++import ItemListUI
++import PresentationDataUtils
++import AccountContext
++
++private final class VoltgramInfoArguments {
++    let open: (String) -> Void
++
++    init(open: @escaping (String) -> Void) {
++        self.open = open
++    }
++}
++
++private enum VoltgramInfoEntry: ItemListNodeEntry {
++    case about
++    case creatorsHeader
++    case creator(Int, String)
++
++    var section: ItemListSectionId {
++        switch self {
++        case .about:
++            return 0
++        case .creatorsHeader, .creator:
++            return 1
++        }
++    }
++
++    var stableId: Int32 {
++        switch self {
++        case .about: return 0
++        case .creatorsHeader: return 1
++        case let .creator(index, _): return 10 + Int32(index)
++        }
++    }
++
++    static func <(lhs: VoltgramInfoEntry, rhs: VoltgramInfoEntry) -> Bool {
++        return lhs.stableId < rhs.stableId
++    }
++
++    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
++        let arguments = arguments as! VoltgramInfoArguments
++        switch self {
++        case .about:
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Voltgram: неофициальный клиент на основе Telegram с архивом удалённых сообщений, сохранением одноразовых медиа и режимом призрака."), sectionId: self.section)
++        case .creatorsHeader:
++            return ItemListSectionHeaderItem(presentationData: presentationData, text: "СОЗДАТЕЛИ", sectionId: self.section)
++        case let .creator(_, username):
++            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "@\(username)", label: "", sectionId: self.section, style: .blocks, action: {
++                arguments.open(username)
++            })
++        }
++    }
++}
++
++private let voltgramCreators: [String] = ["younggodziel", "humansterr"]
++
++public func voltgramInfoController(context: AccountContext) -> ViewController {
++    let arguments = VoltgramInfoArguments(open: { username in
++        context.sharedContext.applicationBindings.openUrl("https://t.me/\(username)")
++    })
++
++    let signal = context.sharedContext.presentationData
++    |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, Any)) in
++        let controllerState = ItemListControllerState(presentationData: ItemListPresentationData(presentationData), title: .text("Информация"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
++        var entries: [VoltgramInfoEntry] = [.about, .creatorsHeader]
++        for (index, username) in voltgramCreators.enumerated() {
++            entries.append(.creator(index, username))
++        }
++        let listState = ItemListNodeState(presentationData: ItemListPresentationData(presentationData), entries: entries, style: .blocks, animateChanges: false)
 +        return (controllerState, (listState, arguments))
 +    }
 +
@@ -3928,23 +4482,24 @@ index ad79b915c..b436d7969 100644
      return dateText
  }
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-index 2a64e794d..5342c6c3a 100644
+index 2a64e794d..08415a479 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreen.swift
-@@ -167,6 +167,8 @@ enum PeerInfoSettingsSection {
+@@ -167,6 +167,9 @@ enum PeerInfoSettingsSection {
      case privacyAndSecurity
      case passwordSetup
      case dataAndStorage
 +    case voltgram
 +    case voltgramAppearance
++    case voltgramInfo
      case appearance
      case language
      case stickers
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
-index ec998735c..cc62f4401 100644
+index ec998735c..5630da484 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoScreenSettingsActions.swift
-@@ -148,6 +148,10 @@ extension PeerInfoScreenNode {
+@@ -148,6 +148,12 @@ extension PeerInfoScreenNode {
              push(controller)
          case .dataAndStorage:
              push(dataAndStorageController(context: self.context))
@@ -3952,11 +4507,13 @@ index ec998735c..cc62f4401 100644
 +            push(voltgramSettingsController(context: self.context))
 +        case .voltgramAppearance:
 +            push(voltgramAppearanceController(context: self.context))
++        case .voltgramInfo:
++            push(voltgramInfoController(context: self.context))
          case .appearance:
              push(themeSettingsController(context: self.context))
          case .language:
 diff --git a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
-index a4873696b..0bc6e9f7e 100644
+index a4873696b..04ce3fd61 100644
 --- a/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
 +++ b/submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoSettingsItems.swift
 @@ -23,6 +23,7 @@ enum SettingsSection: Int, CaseIterable {
@@ -3967,7 +4524,7 @@ index a4873696b..0bc6e9f7e 100644
      case advanced
      case payment
      case extra
-@@ -352,6 +353,13 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
+@@ -352,6 +353,16 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
          interaction.openSettings(.tips)
      }))
      
@@ -3976,6 +4533,9 @@ index a4873696b..0bc6e9f7e 100644
 +    }))
 +    items[.voltgram]!.append(PeerInfoScreenDisclosureItem(id: 901, text: "Оформление Voltgram", icon: PresentationResourcesSettings.appearance, action: {
 +        interaction.openSettings(.voltgramAppearance)
++    }))
++    items[.voltgram]!.append(PeerInfoScreenDisclosureItem(id: 902, text: "Информация", icon: PresentationResourcesSettings.tips, action: {
++        interaction.openSettings(.voltgramInfo)
 +    }))
 +    
      var result: [(AnyHashable, [PeerInfoScreenItem])] = []
