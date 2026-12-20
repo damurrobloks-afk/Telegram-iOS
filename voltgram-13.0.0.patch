@@ -3640,10 +3640,10 @@ index 000000000..f4202b9f6
 +}
 diff --git a/submodules/SettingsUI/Sources/VoltgramSettingsController.swift b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
 new file mode 100644
-index 000000000..151b11116
+index 000000000..4a4d12284
 --- /dev/null
 +++ b/submodules/SettingsUI/Sources/VoltgramSettingsController.swift
-@@ -0,0 +1,288 @@
+@@ -0,0 +1,301 @@
 +import Foundation
 +import UIKit
 +import Display
@@ -3662,16 +3662,18 @@ index 000000000..151b11116
 +    let toggleChannels: (Bool) -> Void
 +    let toggleKeepAlive: (Bool) -> Void
 +    let toggleGhost: (Bool) -> Void
++    let toggleCapture: (Bool) -> Void
 +    let openOnce: (Int) -> Void
 +    let clear: () -> Void
 +
-+    init(toggleArchive: @escaping (Bool) -> Void, toggleOnce: @escaping (Bool) -> Void, toggleGroups: @escaping (Bool) -> Void, toggleChannels: @escaping (Bool) -> Void, toggleKeepAlive: @escaping (Bool) -> Void, toggleGhost: @escaping (Bool) -> Void, openOnce: @escaping (Int) -> Void, clear: @escaping () -> Void) {
++    init(toggleArchive: @escaping (Bool) -> Void, toggleOnce: @escaping (Bool) -> Void, toggleGroups: @escaping (Bool) -> Void, toggleChannels: @escaping (Bool) -> Void, toggleKeepAlive: @escaping (Bool) -> Void, toggleGhost: @escaping (Bool) -> Void, toggleCapture: @escaping (Bool) -> Void, openOnce: @escaping (Int) -> Void, clear: @escaping () -> Void) {
 +        self.toggleArchive = toggleArchive
 +        self.toggleOnce = toggleOnce
 +        self.toggleGroups = toggleGroups
 +        self.toggleChannels = toggleChannels
 +        self.toggleKeepAlive = toggleKeepAlive
 +        self.toggleGhost = toggleGhost
++        self.toggleCapture = toggleCapture
 +        self.openOnce = openOnce
 +        self.clear = clear
 +    }
@@ -3685,6 +3687,7 @@ index 000000000..151b11116
 +    case channels(Bool)
 +    case once(Bool)
 +    case keepAlive(Bool)
++    case capture(Bool)
 +    case info
 +    case clear
 +    case onceHeader
@@ -3697,7 +3700,7 @@ index 000000000..151b11116
 +        switch self {
 +        case .ghost, .ghostInfo:
 +            return 0
-+        case .archive, .groups, .channels, .once, .keepAlive, .info, .clear:
++        case .archive, .groups, .channels, .once, .keepAlive, .capture, .info, .clear:
 +            return 1
 +        case .onceHeader, .onceItem:
 +            return 2
@@ -3715,9 +3718,10 @@ index 000000000..151b11116
 +        case .channels: return 4
 +        case .once: return 5
 +        case .keepAlive: return 6
-+        case .info: return 7
-+        case .clear: return 8
-+        case .onceHeader: return 9
++        case .capture: return 7
++        case .info: return 8
++        case .clear: return 9
++        case .onceHeader: return 10
 +        case let .onceItem(index, _, _): return 1000 + Int32(index)
 +        case .deletedHeader: return 20000
 +        case let .deletedItem(index, _, _): return 21000 + Int32(index)
@@ -3737,7 +3741,7 @@ index 000000000..151b11116
 +                arguments.toggleGhost(value)
 +            })
 +        case .ghostInfo:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("Не отправляет серверу «в сети», отметку «прочитано» и «печатает…». У тебя сообщения выглядят прочитанными, а у собеседника остаются непрочитанными. Работает на этом устройстве и не меняет настройки приватности. Просмотр историй остаётся виден."), sectionId: self.section)
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Не отправляет серверу «в сети», отметку «прочитано» и «печатает…». У тебя сообщения выглядят прочитанными, а у собеседника остаются непрочитанными. Работает на этом устройстве и не меняет настройки приватности. Просмотры историй тоже не отмечаются."), sectionId: self.section)
 +        case let .archive(value):
 +            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять удалённые сообщения", value: value, sectionId: self.section, style: .blocks, updated: { value in
 +                arguments.toggleArchive(value)
@@ -3754,12 +3758,16 @@ index 000000000..151b11116
 +            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Работать в фоне и уведомлять", value: value, sectionId: self.section, style: .blocks, updated: { value in
 +                arguments.toggleKeepAlive(value)
 +            })
++        case let .capture(value):
++            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Скрывать скриншоты и запись экрана", value: value, sectionId: self.section, style: .blocks, updated: { value in
++                arguments.toggleCapture(value)
++            })
 +        case let .once(value):
 +            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Сохранять одноразовые медиа", value: value, sectionId: self.section, style: .blocks, updated: { value in
 +                arguments.toggleOnce(value)
 +            })
 +        case .info:
-+            return ItemListTextItem(presentationData: presentationData, text: .plain("Удалённое собеседником сообщение остаётся в чате со значком «удалено» (личные чаты всегда; группы и каналы — по переключателям). Одноразовые фото, видео, кружки и голосовые сохраняются в момент, когда ты их открываешь; копии лежат только на этом устройстве, вне бэкапов. «Работать в фоне и уведомлять» держит соединение с Telegram, пока приложение свёрнуто, и показывает уведомления о новых сообщениях (разреши их для Voltgram в настройках iOS). iOS показывает индикатор звука, расход батареи выше, а если смахнуть приложение из списка, оно перестаёт получать сообщения."), sectionId: self.section)
++            return ItemListTextItem(presentationData: presentationData, text: .plain("Удалённое собеседником сообщение остаётся в чате со значком «удалено» (личные чаты всегда; группы и каналы — по переключателям). Одноразовые фото, видео, кружки и голосовые сохраняются в момент, когда ты их открываешь; копии лежат только на этом устройстве, вне бэкапов. «Работать в фоне и уведомлять» держит соединение с Telegram, пока приложение свёрнуто, и показывает уведомления о новых сообщениях (разреши их для Voltgram в настройках iOS). «Скрывать скриншоты и запись экрана» не сообщает собеседнику в секретных чатах о снимке экрана и не мешает открыть одноразовое медиа во время записи экрана. iOS показывает индикатор звука, расход батареи выше, а если смахнуть приложение из списка, оно перестаёт получать сообщения."), sectionId: self.section)
 +        case .clear:
 +            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Очистить архив", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: {
 +                arguments.clear()
@@ -3789,6 +3797,7 @@ index 000000000..151b11116
 +    entries.append(.channels(VoltStore.shared.saveInChannels))
 +    entries.append(.once(VoltStore.shared.onceEnabled))
 +    entries.append(.keepAlive(VoltStore.shared.keepAliveEnabled))
++    entries.append(.capture(VoltStore.shared.captureBypass))
 +    entries.append(.info)
 +    entries.append(.clear)
 +
@@ -3893,6 +3902,10 @@ index 000000000..151b11116
 +        },
 +        toggleKeepAlive: { value in
 +            VoltStore.shared.keepAliveEnabled = value
++            bump()
++        },
++        toggleCapture: { value in
++            VoltStore.shared.captureBypass = value
 +            bump()
 +        },
 +        toggleGhost: { value in
@@ -4005,6 +4018,20 @@ index 1b8617d22..5521d4eec 100644
      if peerId.namespace == Namespaces.Peer.SecretChat {
          // Decide whether a request is needed before looking the peer up: inputSecretChat goes
          // through loadedPeerWithId, which never emits when the peer row is missing and fails
+diff --git a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+index fc104f5fb..d190bc923 100644
+--- a/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
++++ b/submodules/TelegramCore/Sources/TelegramEngine/Messages/Stories.swift
+@@ -2071,6 +2071,9 @@ func _internal_deleteStories(account: Account, peerId: PeerId, ids: [Int32]) ->
+ }
+ 
+ func _internal_markStoryAsSeen(account: Account, peerId: PeerId, id: Int32, asPinned: Bool) -> Signal<Never, NoError> {
++    if VoltStore.shared.ghostEnabled {
++        return .complete()
++    }
+     if asPinned {
+         return account.postbox.transaction { transaction -> Api.InputPeer? in
+             return transaction.getPeer(peerId).flatMap(apiInputPeer)
 diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift b/submodules/TelegramCore/Sources/Voltgram/VoltHooks.swift
 new file mode 100644
 index 000000000..33596747d
@@ -4281,10 +4308,10 @@ index 000000000..33596747d
 +}
 diff --git a/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
 new file mode 100644
-index 000000000..4121d68a3
+index 000000000..96d22af9d
 --- /dev/null
 +++ b/submodules/TelegramCore/Sources/Voltgram/VoltStore.swift
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,188 @@
 +import Foundation
 +
 +/// Voltgram: локальное хранилище архива удалённых сообщений и одноразовых медиа.
@@ -4352,6 +4379,12 @@ index 000000000..4121d68a3
 +    public var keepAliveEnabled: Bool {
 +        get { UserDefaults.standard.object(forKey: "voltgram.keepAliveEnabled") as? Bool ?? true }
 +        set { UserDefaults.standard.set(newValue, forKey: "voltgram.keepAliveEnabled") }
++    }
++
++    /// Не сообщать о скриншотах и записи экрана (секретные чаты) и не блокировать открытие одноразовых медиа при записи экрана.
++    public var captureBypass: Bool {
++        get { UserDefaults.standard.bool(forKey: "voltgram.captureBypass") }
++        set { UserDefaults.standard.set(newValue, forKey: "voltgram.captureBypass") }
 +    }
 +
 +    public var ghostEnabled: Bool {
@@ -4572,10 +4605,18 @@ index db742a0b1..b1cd82051 100644
              }
          }))
 diff --git a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
-index a40fe91b8..aef81c089 100644
+index a40fe91b8..13a326ef7 100644
 --- a/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
 +++ b/submodules/TelegramUI/Sources/Chat/ChatControllerOpenViewOnceMediaMessage.swift
-@@ -128,6 +128,8 @@ extension ChatControllerImpl {
+@@ -121,13 +121,15 @@ import ChatMediaInputStickerGridItem
+ 
+ extension ChatControllerImpl {
+     func openViewOnceMediaMessage(_ message: EngineMessage) {
+-        if self.screenCaptureManager?.isRecordingActive == true {
++        if self.screenCaptureManager?.isRecordingActive == true && !VoltStore.shared.captureBypass {
+             let controller = textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: nil, text: self.presentationData.strings.Chat_PlayOnceMesasge_DisableScreenCapture, actions: [TextAlertAction(type: .defaultAction, title: self.presentationData.strings.Common_OK, action: {
+             })])
+             self.present(controller, in: .window(.root))
              return
          }
          
@@ -4584,6 +4625,31 @@ index a40fe91b8..aef81c089 100644
          let isIncoming = message.effectivelyIncoming(self.context.account.peerId)
          
          var presentImpl: ((ViewController) -> Void)?
+diff --git a/submodules/TelegramUI/Sources/ChatController.swift b/submodules/TelegramUI/Sources/ChatController.swift
+index 88472a604..364938de1 100644
+--- a/submodules/TelegramUI/Sources/ChatController.swift
++++ b/submodules/TelegramUI/Sources/ChatController.swift
+@@ -7796,7 +7796,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+                     // visible in the foreground, so a recording started behind a covering screen or while
+                     // backgrounded is still reported once the chat comes into view.
+                     if let strongSelf = self, strongSelf.isApplicationInForegroundValue, strongSelf.traceVisibility() {
+-                        let _ = strongSelf.context.engine.messages.addSecretChatMessageScreenshot(peerId: peerId).startStandalone()
++                        if !VoltStore.shared.captureBypass {
++                            let _ = strongSelf.context.engine.messages.addSecretChatMessageScreenshot(peerId: peerId).startStandalone()
++                        }
+                         return true
+                     } else {
+                         return false
+@@ -7825,6 +7827,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
+                     guard let self else {
+                         return false
+                     }
++                    if VoltStore.shared.captureBypass {
++                        return true
++                    }
+                     
+                     let _ = (self.context.sharedContext.mediaManager.globalMediaPlayerState
+                     |> take(1)
 diff --git a/submodules/TelegramUI/Sources/SharedWakeupManager.swift b/submodules/TelegramUI/Sources/SharedWakeupManager.swift
 index b7c69492d..79b1e5232 100644
 --- a/submodules/TelegramUI/Sources/SharedWakeupManager.swift
@@ -4729,10 +4795,10 @@ index b7c69492d..79b1e5232 100644
              
 diff --git a/submodules/TelegramUI/Sources/VoltNotifications.swift b/submodules/TelegramUI/Sources/VoltNotifications.swift
 new file mode 100644
-index 000000000..9ab1a0801
+index 000000000..765fb0d5e
 --- /dev/null
 +++ b/submodules/TelegramUI/Sources/VoltNotifications.swift
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,72 @@
 +import Foundation
 +import UIKit
 +import UserNotifications
@@ -4791,6 +4857,17 @@ index 000000000..9ab1a0801
 +    content.body = body
 +    content.sound = UNNotificationSound.default
 +    content.threadIdentifier = "volt-\(peerId.toInt64())"
++    // Эти ключи читает AppDelegate при нажатии на уведомление и открывает нужный чат.
++    var userInfo: [AnyHashable: Any] = [
++        "peerId": peerId.toInt64(),
++        "accountId": context.account.id.int64,
++        "messageId.namespace": Int32(first.id.namespace),
++        "messageId.id": Int32(first.id.id)
++    ]
++    if let threadId = first.threadId {
++        userInfo["threadId"] = threadId
++    }
++    content.userInfo = userInfo
 +    let request = UNNotificationRequest(identifier: "volt-\(peerId.toInt64())-\(first.id.id)", content: content, trigger: nil)
 +    UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
 +}
