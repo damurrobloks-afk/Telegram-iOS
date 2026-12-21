@@ -4592,18 +4592,19 @@ index 941074ead..456501040 100644
                      PresentationAppIcon(name: "New1", imageName: "New1"),
                      PresentationAppIcon(name: "BlackIcon", imageName: "BlackIcon"),
 diff --git a/submodules/TelegramUI/Sources/ApplicationContext.swift b/submodules/TelegramUI/Sources/ApplicationContext.swift
-index db742a0b1..8cd828d4c 100644
+index db742a0b1..11fbb612c 100644
 --- a/submodules/TelegramUI/Sources/ApplicationContext.swift
 +++ b/submodules/TelegramUI/Sources/ApplicationContext.swift
-@@ -116,6 +116,7 @@ final class AuthorizedApplicationContext {
+@@ -116,6 +116,8 @@ final class AuthorizedApplicationContext {
      private let loggedOutDisposable = MetaDisposable()
      private let inAppNotificationSettingsDisposable = MetaDisposable()
      private let notificationMessagesDisposable = MetaDisposable()
 +    private let voltReadNotificationsDisposable = MetaDisposable()
++    private let voltRingingDisposable = MetaDisposable()
      private let termsOfServiceUpdatesDisposable = MetaDisposable()
      private let termsOfServiceProceedToBotDisposable = MetaDisposable()
      private let watchNavigateToMessageDisposable = MetaDisposable()
-@@ -290,6 +291,12 @@ final class AuthorizedApplicationContext {
+@@ -290,6 +292,18 @@ final class AuthorizedApplicationContext {
              }
          }))
  
@@ -4613,10 +4614,16 @@ index db742a0b1..8cd828d4c 100644
 +            voltClearReadNotifications(account: voltAccount)
 +        }))
 +
++        let voltContext = context
++        self.voltRingingDisposable.set((voltContext.account.callSessionManager.ringingStates()
++        |> deliverOnMainQueue).start(next: { states in
++            voltHandleRingingCalls(context: voltContext, states: states)
++        }))
++
          let engine = context.engine
          self.notificationMessagesDisposable.set((context.account.stateManager.notificationMessages
          |> mapToSignal { messageList -> Signal<[([Message], PeerGroupId, Bool, MessageHistoryThreadData?)], NoError> in
-@@ -509,6 +516,8 @@ final class AuthorizedApplicationContext {
+@@ -509,6 +523,8 @@ final class AuthorizedApplicationContext {
                              }
                          })
                      }
@@ -4625,11 +4632,12 @@ index db742a0b1..8cd828d4c 100644
                  }
              }
          }))
-@@ -835,6 +844,7 @@ final class AuthorizedApplicationContext {
+@@ -835,6 +851,8 @@ final class AuthorizedApplicationContext {
          self.loggedOutDisposable.dispose()
          self.inAppNotificationSettingsDisposable.dispose()
          self.notificationMessagesDisposable.dispose()
 +        self.voltReadNotificationsDisposable.dispose()
++        self.voltRingingDisposable.dispose()
          self.termsOfServiceUpdatesDisposable.dispose()
          self.passcodeLockDisposable.dispose()
          self.passcodeStatusDisposable.dispose()
@@ -4824,10 +4832,10 @@ index b7c69492d..79b1e5232 100644
              
 diff --git a/submodules/TelegramUI/Sources/VoltNotifications.swift b/submodules/TelegramUI/Sources/VoltNotifications.swift
 new file mode 100644
-index 000000000..1cef817c3
+index 000000000..43cfc4cfe
 --- /dev/null
 +++ b/submodules/TelegramUI/Sources/VoltNotifications.swift
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,165 @@
 +import Foundation
 +import UIKit
 +import UserNotifications
@@ -4836,6 +4844,8 @@ index 000000000..1cef817c3
 +import AccountContext
 +import TelegramPresentationData
 +import SwiftSignalKit
++import CallKit
++import AudioToolbox
 +
 +/// Voltgram: локальное уведомление о сообщении, которое пришло, пока приложение свёрнуто, но живёт в фоне.
 +/// Настоящих пушей при бесплатной подписи нет, поэтому уведомление показывает само приложение.
@@ -4949,4 +4959,45 @@ index 000000000..1cef817c3
 +            }
 +        })
 +    }
++}
++
++private var voltCallGeneration = 0
++private let voltCallIdentifiers: [String] = (0 ..< 8).map { "volt-call-\($0)" }
++
++/// Запасной сигнал о входящем звонке в фоне: если системный экран звонка (CallKit) не появился,
++/// приложение само шлёт повторяющиеся уведомления со звуком и вибрирует, пока звонок не закончится.
++func voltHandleRingingCalls(context: AccountContext, states: [CallSessionRingingState]) {
++    voltCallGeneration += 1
++    let generation = voltCallGeneration
++    let center = UNUserNotificationCenter.current()
++
++    guard VoltStore.shared.keepAliveEnabled, let call = states.first else {
++        center.removePendingNotificationRequests(withIdentifiers: voltCallIdentifiers)
++        center.removeDeliveredNotifications(withIdentifiers: voltCallIdentifiers)
++        return
++    }
++
++    let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: call.peerId))
++    |> deliverOnMainQueue).start(next: { peer in
++        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
++            // Звонок уже закончился, приложение открыто или CallKit показывает его сам.
++            if generation != voltCallGeneration || UIApplication.shared.applicationState == .active || !CXCallObserver().calls.isEmpty {
++                return
++            }
++            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
++            let content = UNMutableNotificationContent()
++            content.title = peer?.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder) ?? "Voltgram"
++            content.body = call.isVideo ? "Входящий видеозвонок. Нажмите, чтобы открыть" : "Входящий звонок. Нажмите, чтобы открыть"
++            content.sound = UNNotificationSound.default
++            content.userInfo = [
++                "peerId": call.peerId.toInt64(),
++                "accountId": context.account.id.int64
++            ]
++            for (index, identifier) in voltCallIdentifiers.enumerated() {
++                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 0.1 + Double(index) * 4.0, repeats: false)
++                center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger), withCompletionHandler: nil)
++            }
++            AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
++        }
++    })
 +}
